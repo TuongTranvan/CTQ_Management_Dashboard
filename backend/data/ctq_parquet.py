@@ -120,6 +120,20 @@ def fix_parquet_types(df):
 
     return df
 
+def atomic_write_parquet(df, parquet_path):
+
+    tmp_path = str(parquet_path) + ".tmp"
+
+    df.to_parquet(
+        tmp_path,
+        index=False
+    )
+
+    os.replace(
+        tmp_path,
+        parquet_path
+    )
+
 
 # ==================================================
 # FILE PARSER
@@ -288,9 +302,9 @@ def save_checkpoint(
             save_df
         )
 
-        save_df.to_parquet(
-            parquet_path,
-            index=False
+        atomic_write_parquet(
+            save_df,
+            parquet_path
         )
 
     save_set(
@@ -428,16 +442,17 @@ def build_panel_history():
     )
 
     if not reflow_old.empty:
-        reflow_old.to_parquet(
-            REFLOW_PARQUET,
-            index=False
+        atomic_write_parquet(
+            reflow_old,
+            REFLOW_PARQUET
         )
 
     if not deflux_old.empty:
-        deflux_old.to_parquet(
-            DEFLUX_PARQUET,
-            index=False
+        atomic_write_parquet(
+            deflux_old,
+            DEFLUX_PARQUET
         )
+
 
 
     reflow_batch = []

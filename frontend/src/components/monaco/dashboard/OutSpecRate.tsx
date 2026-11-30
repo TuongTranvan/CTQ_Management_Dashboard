@@ -233,9 +233,8 @@ export default function TrendSection({
 
         {/* Chart Area */}
         <div
-          className={`h-48 relative transition-opacity duration-200 ${
-            isLoading ? "opacity-40" : "opacity-100"
-          }`}
+          className={`h-48 relative transition-opacity duration-200 ${isLoading ? "opacity-40" : "opacity-100"
+            }`}
         >
           {hoverPoint && (
             <div
@@ -295,7 +294,7 @@ export default function TrendSection({
                     x="27"
                     y={item.y + 3}
                     textAnchor="end"
-                    fontSize="8"
+                    fontSize="7"
                     fill="#000000"
                     fontWeight="500"
                   >
