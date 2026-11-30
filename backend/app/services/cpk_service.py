@@ -113,20 +113,38 @@ class CpkService:
                 }
             )
 
-        # 1. Top 5 parameter có Avg CPK cao nhất trong KHOẢNG NGÀY
-        chart.sort(key=lambda x: x["avg_cpk"], reverse=True)
+        # Top 5 parameter có Avg CPK thấp nhất trong khoảng ngày
+
+        chart.sort(
+            key=lambda x: x["avg_cpk"]
+        )
+
         chart = chart[:5]
+
+        top5_parameters = {
+            item["parameter"]
+            for item in chart
+        }
 
         # 2. Top 5 parameter có CPK cao nhất theo TỪNG NGÀY
         daily_top5 = []
+
         for date_str in sorted(by_date_map.keys()):
-            day_items = sorted(
-                by_date_map[date_str], key=lambda x: x["cpk"], reverse=True
-            )[:5]
+
+            filtered_items = [
+                item
+                for item in by_date_map[date_str]
+                if item["parameter"] in top5_parameters
+            ]
+
+            filtered_items.sort(
+                key=lambda x: x["cpk"]
+            )
+
             daily_top5.append(
                 {
                     "date": date_str,
-                    "top5": day_items,
+                    "top5": filtered_items,
                 }
             )
 
