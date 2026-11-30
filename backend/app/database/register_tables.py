@@ -183,8 +183,6 @@ def init_duckdb_views():
     conn.execute(
         f"""
         CREATE OR REPLACE VIEW deflux_ctq_fail AS
-<<<<<<< HEAD
-<<<<<<< HEAD
         SELECT
             *,
             {deflux_name} AS machine_name,
@@ -198,55 +196,6 @@ def init_duckdb_views():
         """
     )
 
-    # ======================
-    # Out of spec list (Materialized Table + Sorted by eff_time)
-    # ======================
-
-    # 9. Bảng vật liệu hóa cho Reflow Out Spec List (tính sẵn Regex & Index)
-    # conn.execute("DROP VIEW IF EXISTS reflow_ctq_analysis;")
-    conn.execute(
-        f"""
-        CREATE OR REPLACE TABLE reflow_ctq_analysis AS
-        SELECT
-            *,
-            {reflow_name} AS machine_name,
-            {reflow_line} AS line,
-            {reflow_station} AS station,
-            get_effective_time(Source_File, StartTime) AS eff_time
-        FROM read_parquet('data/reflow_ctq.parquet')
-        WHERE
-            Source_Folder LIKE '%CTQ_FAIL_SPEC%'
-            OR Source_Folder LIKE '%CTQ_FAIL_COV%';
-        """
-    )
-
-    # 10. Bảng vật liệu hóa cho Deflux Out Spec List
-    # conn.execute("DROP VIEW IF EXISTS deflux_ctq_analysis;")
-    conn.execute(
-        f"""
-        CREATE OR REPLACE TABLE deflux_ctq_analysis AS
-=======
->>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
-=======
->>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
-        SELECT
-            *,
-            {deflux_name} AS machine_name,
-            {deflux_line} AS line,
-            {deflux_station} AS station,
-            get_effective_time(Source_File, START_TIME) AS eff_time
-        FROM read_parquet('data/deflux_ctq.parquet')
-        WHERE
-            Source_Folder LIKE '%CTQ_FAIL_SPEC%'
-            OR Source_Folder LIKE '%CTQ_FAIL_COV_AND_SPEC%';
-        """
-    )
-
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
-=======
->>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
     
     # hàm hỗ trọ 9, 10, 11, 12
 
@@ -381,9 +330,5 @@ def init_duckdb_views():
         )
         _mark_cpk_built("deflux_ctq_cpk", "data/deflux_ctq.parquet")
 
-<<<<<<< HEAD
->>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
-=======
->>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
 # Tự động chạy khi module được import
 # init_duckdb_views()
