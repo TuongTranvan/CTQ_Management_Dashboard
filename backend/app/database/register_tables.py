@@ -216,7 +216,5 @@ def init_duckdb_views():
         """
     )
 
-
-
 # Tự động chạy khi module được import
 init_duckdb_views()
