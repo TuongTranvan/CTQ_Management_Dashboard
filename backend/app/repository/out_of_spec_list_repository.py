@@ -136,11 +136,5 @@ class OutOfSpecListRepository:
         {where_clause}
         """
 
-<<<<<<< HEAD
-        return conn.cursor().execute(query).df()
-
-
-=======
         with conn.cursor() as cursor:
             return cursor.execute(query).to_arrow_table().to_pandas()
->>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e

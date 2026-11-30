@@ -13,8 +13,14 @@ class OutSpecRateRepository:
             {where_clause}
         """
 <<<<<<< HEAD
+<<<<<<< HEAD
         row = conn.cursor().execute(query).fetchone()
         return int(row[0] or 0)
+=======
+        with conn.cursor() as cursor:
+            row = cursor.execute(query).fetchone()
+            return int(row[0] or 0)
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
 =======
         with conn.cursor() as cursor:
             row = cursor.execute(query).fetchone()
@@ -28,6 +34,7 @@ class OutSpecRateRepository:
             FROM {fail_table}
             {where_clause}
         """
+<<<<<<< HEAD
 <<<<<<< HEAD
         return conn.cursor().execute(query).df()
 
@@ -44,6 +51,8 @@ class OutSpecRateRepository:
             and col.lower().endswith("_result")
         ]
 =======
+=======
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
         with conn.cursor() as cursor:
             return cursor.execute(query).df()
 
@@ -54,6 +63,9 @@ class OutSpecRateRepository:
             rel = cursor.execute(f"SELECT * FROM {fail_table} LIMIT 1")
             cols = [col[0] for col in rel.description]
             return [col for col in cols if col.lower() != "result" and col.lower().endswith("_result")]
+<<<<<<< HEAD
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
+=======
 >>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
 
     @staticmethod
@@ -71,7 +83,12 @@ class OutSpecRateRepository:
             GROUP BY period, line
         """
 <<<<<<< HEAD
+<<<<<<< HEAD
         return conn.cursor().execute(query).fetchall()
+=======
+        with conn.cursor() as cursor:
+            return cursor.execute(query).fetchall()
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
 =======
         with conn.cursor() as cursor:
             return cursor.execute(query).fetchall()
@@ -92,7 +109,12 @@ class OutSpecRateRepository:
             GROUP BY period, machine_name
         """
 <<<<<<< HEAD
+<<<<<<< HEAD
         return conn.cursor().execute(query).fetchall()
+=======
+        with conn.cursor() as cursor:
+            return cursor.execute(query).fetchall()
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
 =======
         with conn.cursor() as cursor:
             return cursor.execute(query).fetchall()

@@ -184,6 +184,7 @@ def init_duckdb_views():
         f"""
         CREATE OR REPLACE VIEW deflux_ctq_fail AS
 <<<<<<< HEAD
+<<<<<<< HEAD
         SELECT
             *,
             {deflux_name} AS machine_name,
@@ -226,6 +227,8 @@ def init_duckdb_views():
         CREATE OR REPLACE TABLE deflux_ctq_analysis AS
 =======
 >>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
+=======
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
         SELECT
             *,
             {deflux_name} AS machine_name,
@@ -240,7 +243,10 @@ def init_duckdb_views():
     )
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 =======
+=======
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
     
     # hàm hỗ trọ 9, 10, 11, 12
 
@@ -375,6 +381,9 @@ def init_duckdb_views():
         )
         _mark_cpk_built("deflux_ctq_cpk", "data/deflux_ctq.parquet")
 
+<<<<<<< HEAD
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
+=======
 >>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e
 # Tự động chạy khi module được import
 # init_duckdb_views()
