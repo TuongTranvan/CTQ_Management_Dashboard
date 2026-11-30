@@ -7,7 +7,7 @@ from app.database.connection import conn
 from app.database.register_tables import init_duckdb_views
 from app.api.upload import router as upload_router
 from app.api.out_spec import router as out_spec_router
-
+from app.api.cpk import router as cpk_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -56,4 +56,10 @@ app.include_router(
     out_spec_router,
     prefix="/api/out-spec",
     tags=["Out Spec"]
+)
+
+app.include_router(
+    cpk_router,
+    prefix="/api/cpk",
+    tags=["Cpk"]
 )

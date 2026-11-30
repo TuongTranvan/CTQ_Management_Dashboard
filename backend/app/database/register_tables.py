@@ -1,6 +1,7 @@
 # app/database/register_tables.py
 from app.config.reflow_deflux_line_machine_config import MACHINE_MAPPING
 from app.database.connection import conn
+import os
 
 
 def _build_mapping_sql(process_type: str) -> tuple[str, str, str]:
@@ -54,7 +55,7 @@ def _build_mapping_sql(process_type: str) -> tuple[str, str, str]:
 def init_duckdb_views():
     # Cấu hình tối ưu bộ nhớ & chống tràn RAM (Out of Memory)
     conn.execute("SET preserve_insertion_order = false;")
-    conn.execute("SET temp_directory = 'data/duckdb_temp';")
+    # conn.execute("SET temp_directory = 'data/duckdb_temp';")
     conn.execute("SET memory_limit = '4GB';")
 
     # 1. Macro bóc tách thời gian 14 số (YYYYMMDDHHMMSS) từ Source_File
@@ -166,43 +167,8 @@ def init_duckdb_views():
 
     # 8. View deflux cho phần out spec rate
     conn.execute(
-        """
+        f"""
         CREATE OR REPLACE VIEW deflux_ctq_fail AS
-        SELECT *
-        FROM read_parquet('data/deflux_ctq.parquet')
-        WHERE
-            Source_Folder LIKE '%CTQ_FAIL_SPEC%'
-            OR Source_Folder LIKE '%CTQ_FAIL_COV_AND_SPEC%';
-        """
-    )
-
-    # ======================
-    # Out of spec list (Materialized Table + Sorted by eff_time)
-    # ======================
-
-    # 9. Bảng vật liệu hóa cho Reflow Out Spec List (tính sẵn Regex & Index)
-    # conn.execute("DROP VIEW IF EXISTS reflow_ctq_analysis;")
-    conn.execute(
-        f"""
-        CREATE OR REPLACE TABLE reflow_ctq_analysis AS
-        SELECT
-            *,
-            {reflow_name} AS machine_name,
-            {reflow_line} AS line,
-            {reflow_station} AS station,
-            get_effective_time(Source_File, StartTime) AS eff_time
-        FROM read_parquet('data/reflow_ctq.parquet')
-        WHERE
-            Source_Folder LIKE '%CTQ_FAIL_SPEC%'
-            OR Source_Folder LIKE '%CTQ_FAIL_COV%';
-        """
-    )
-
-    # 10. Bảng vật liệu hóa cho Deflux Out Spec List
-    # conn.execute("DROP VIEW IF EXISTS deflux_ctq_analysis;")
-    conn.execute(
-        f"""
-        CREATE OR REPLACE TABLE deflux_ctq_analysis AS
         SELECT
             *,
             {deflux_name} AS machine_name,
@@ -212,9 +178,143 @@ def init_duckdb_views():
         FROM read_parquet('data/deflux_ctq.parquet')
         WHERE
             Source_Folder LIKE '%CTQ_FAIL_SPEC%'
-            OR Source_Folder LIKE '%CTQ_FAIL_COV%';
+            OR Source_Folder LIKE '%CTQ_FAIL_COV_AND_SPEC%';
         """
     )
 
+    
+    # hàm hỗ trọ 9, 10, 11, 12
+
+
+    def _need_rebuild_cpk(table_name: str, parquet_path: str) -> bool:
+        """Chỉ tạo lại bảng CPK khi bảng chưa tồn tại hoặc file parquet có dữ liệu mới."""
+        if not os.path.exists(parquet_path):
+            return False
+
+        current_mtime = os.path.getmtime(parquet_path)
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS _cpk_table_metadata (
+                table_name VARCHAR PRIMARY KEY,
+                parquet_mtime DOUBLE
+            );
+            """
+        )
+
+        exists = conn.execute(
+            "SELECT COUNT(*) FROM duckdb_tables() WHERE table_name = ?",
+            [table_name],
+        ).fetchone()[0]
+        if not exists:
+            return True
+
+        row = conn.execute(
+            "SELECT parquet_mtime FROM _cpk_table_metadata WHERE table_name = ?",
+            [table_name],
+        ).fetchone()
+        return row is None or abs(row[0] - current_mtime) > 1e-3
+
+
+    def _mark_cpk_built(table_name: str, parquet_path: str) -> None:
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO _cpk_table_metadata (table_name, parquet_mtime)
+            VALUES (?, ?)
+            """,
+            [table_name, os.path.getmtime(parquet_path)],
+        )
+
+
+    # ======================
+    # Out of spec list (Materialized Table + Sorted by eff_time)
+    # ======================
+
+    # 9. Bảng vật liệu hóa cho Reflow Out Spec List
+    if _need_rebuild_cpk("reflow_ctq_analysis", "data/reflow_ctq.parquet"):
+        conn.execute(
+            f"""
+            CREATE OR REPLACE TABLE reflow_ctq_analysis AS
+            SELECT
+                *,
+                {reflow_name} AS machine_name,
+                {reflow_line} AS line,
+                {reflow_station} AS station,
+                get_effective_time(Source_File, StartTime) AS eff_time
+            FROM read_parquet('data/reflow_ctq.parquet')
+            WHERE
+                Source_Folder LIKE '%CTQ_FAIL_SPEC%'
+                OR Source_Folder LIKE '%CTQ_FAIL_COV%'
+            ORDER BY eff_time, line;
+            """
+        )
+        _mark_cpk_built("reflow_ctq_analysis", "data/reflow_ctq.parquet")
+
+    # 10. Bảng vật liệu hóa cho Deflux Out Spec List
+    if _need_rebuild_cpk("deflux_ctq_analysis", "data/deflux_ctq.parquet"):
+        conn.execute(
+            f"""
+            CREATE OR REPLACE TABLE deflux_ctq_analysis AS
+            SELECT
+                *,
+                {deflux_name} AS machine_name,
+                {deflux_line} AS line,
+                {deflux_station} AS station,
+                get_effective_time(Source_File, START_TIME) AS eff_time
+            FROM read_parquet('data/deflux_ctq.parquet')
+            WHERE
+                Source_Folder LIKE '%CTQ_FAIL_SPEC%'
+                OR Source_Folder LIKE '%CTQ_FAIL_COV%'
+            ORDER BY eff_time, line;
+            """
+        )
+        _mark_cpk_built("deflux_ctq_analysis", "data/deflux_ctq.parquet")
+
+
+    # ======================
+    # CPK (Full production data)
+    # ======================
+
+    # 11. Reflow CPK
+    if _need_rebuild_cpk("reflow_ctq_cpk", "data/reflow_ctq.parquet"):
+        # conn.execute("DROP VIEW IF EXISTS reflow_ctq_cpk;")
+        conn.execute(
+            f"""
+            CREATE OR REPLACE TABLE reflow_ctq_cpk AS
+            SELECT
+                *,
+                {reflow_name} AS machine_name,
+                {reflow_line} AS line,
+                {reflow_station} AS station,
+                get_effective_time(Source_File, StartTime) AS eff_time,
+                DATE(get_effective_time(Source_File, StartTime)) AS production_date,
+                strftime(get_effective_time(Source_File, StartTime), '%G-W%V') AS production_week
+            FROM read_parquet('data/reflow_ctq.parquet')
+            WHERE get_effective_time(Source_File, StartTime) IS NOT NULL
+            ORDER BY production_date, line;
+            """
+        )
+        _mark_cpk_built("reflow_ctq_cpk", "data/reflow_ctq.parquet")
+
+    # 12. Deflux CPK
+    if _need_rebuild_cpk("deflux_ctq_cpk", "data/deflux_ctq.parquet"):
+        # conn.execute("DROP VIEW IF EXISTS deflux_ctq_cpk;")
+        conn.execute(
+            f"""
+            CREATE OR REPLACE TABLE deflux_ctq_cpk AS
+            SELECT
+                *,
+                {deflux_name} AS machine_name,
+                {deflux_line} AS line,
+                {deflux_station} AS station,
+                get_effective_time(Source_File, START_TIME) AS eff_time,
+                DATE(get_effective_time(Source_File, START_TIME)) AS production_date,
+                strftime(get_effective_time(Source_File, START_TIME), '%G-W%V') AS production_week
+            FROM read_parquet('data/deflux_ctq.parquet')
+            WHERE get_effective_time(Source_File, START_TIME) IS NOT NULL
+            ORDER BY production_date, line;
+            """
+        )
+        _mark_cpk_built("deflux_ctq_cpk", "data/deflux_ctq.parquet")
+
 # Tự động chạy khi module được import
-init_duckdb_views()
+# init_duckdb_views()
