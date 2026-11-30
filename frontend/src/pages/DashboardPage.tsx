@@ -145,7 +145,10 @@ export default function DashboardPage() {
 
           <Cpk />
 
-          <OutSpecTable />
+          <OutSpecTable
+            periodType={periodType}
+            periodValue={periodValue}
+          />
         </main>
       </div>
     </div>

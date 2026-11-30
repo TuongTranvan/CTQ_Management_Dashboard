@@ -18,8 +18,9 @@ class OutOfSpecListRepository:
     @lru_cache(maxsize=4)
     def get_columns(table_name: str) -> list[str]:
         """Cache danh sách cột để tránh query lại schema mỗi request."""
-        rel = conn.execute(f"SELECT * FROM {table_name} LIMIT 0")
-        return [col[0] for col in rel.description]
+        with conn.cursor() as cursor:
+            rel = cursor.execute(f"SELECT * FROM {table_name} LIMIT 0")
+            return [col[0] for col in rel.description]
 
     @staticmethod
     @lru_cache(maxsize=4)
@@ -135,5 +136,11 @@ class OutOfSpecListRepository:
         {where_clause}
         """
 
-        return conn.sql(query).to_arrow_table().to_pandas()
+<<<<<<< HEAD
+        return conn.cursor().execute(query).df()
 
+
+=======
+        with conn.cursor() as cursor:
+            return cursor.execute(query).to_arrow_table().to_pandas()
+>>>>>>> c2497e521bddd95d03b60b8bbd7736c90e83830e

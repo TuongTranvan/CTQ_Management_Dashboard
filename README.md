@@ -32,6 +32,8 @@ folder services: xây dụng nghiệp vụ để trả data theo yêu cầu ngư
 folder utils dùng để phân giải các phần tử trong tên file để giúp đọc đúng
 
 lệch back: uvicorn main:app --reload
+uvicorn main:app --reload --reload-dir app --reload-include main.py
+
 
 
 

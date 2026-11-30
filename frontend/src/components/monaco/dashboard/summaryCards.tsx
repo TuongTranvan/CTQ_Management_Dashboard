@@ -53,7 +53,7 @@ export default function SummaryCards({
           </div>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#a3aed0] leading-none mb-1">Total lots</p>
-            <h3 className="text-xl font-black text-[#1b2559] tracking-tight">50</h3>
+            <h3 className="text-xl font-black text-[#1b2559] tracking-tight">{cards?.total_lot.toLocaleString()}</h3>
           </div>
         </article>
         <article
