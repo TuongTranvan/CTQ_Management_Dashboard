@@ -91,6 +91,39 @@ class UploadRateChartRepository:
 
         return overall_stats, process_stats, machine_rows
 
+    #bổ sung count lot của card
+    @staticmethod
+    def get_lot_count(where_clause: str):
+
+        query = f"""
+        WITH combined_lots AS (
+
+            SELECT lot_no
+            FROM reflow_ctq
+            {where_clause}
+
+            UNION
+
+            SELECT lot_no
+            FROM deflux_ctq
+            {where_clause}
+        )
+
+        SELECT
+            COUNT(DISTINCT lot_no)
+        FROM combined_lots
+        WHERE
+            lot_no IS NOT NULL
+            AND lot_no <> ''
+        """
+
+        row = (
+            conn.cursor()
+            .execute(query)
+            .fetchone()
+        )
+
+        return int(row[0] or 0)
 
     # Phần chart upload rate (tính độc lập theo từng table_name / process)
     @staticmethod

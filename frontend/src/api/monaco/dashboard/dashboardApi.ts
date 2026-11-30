@@ -3,17 +3,20 @@ const API_BASE_URL = "http://127.0.0.1:8000";
 // cards
 export interface OverviewCardsResponse {
     cards: {
+        total_lot: number;
         total_strip: number;
         upload_strip: number;
         total_rate: number;
 
     reflow: {
+        total_lot: number;
         total_strip: number;
         upload_strip: number;
         rate: number;
         };
 
     deflux: {
+        total_lot: number;
         total_strip: number;
         upload_strip: number;
         rate: number;

@@ -11,11 +11,11 @@ router = APIRouter()
 
 @router.get("/chart")
 def get_cpk_chart(
-    process: str,
-    view_type: str,
-    start_date: str | None = None,
+    process: str, #reflow| deflux
+    view_type: str, #daily | weekly
+    start_date: str | None = None, #yyyy-mm-dd
     end_date: str | None = None,
-    week: str | None = None,
+    week: str | None = None, #w46
     line: str = "All",
 ):
     try:

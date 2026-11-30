@@ -106,6 +106,18 @@ def init_duckdb_views():
         """
     )
 
+    # 3.1. Macro lấy Lot No
+    conn.execute(
+        """
+        CREATE OR REPLACE MACRO get_lot_no(fname) AS
+            regexp_extract(
+                CAST(fname AS VARCHAR),
+                '^([0-9]+)',
+                1
+            );
+        """
+    )
+
     # 4. Sinh CASE WHEN tách biệt cho Reflow và Deflux
     reflow_name, reflow_line, reflow_station = _build_mapping_sql("Reflow")
     deflux_name, deflux_line, deflux_station = _build_mapping_sql("Deflux")
@@ -120,6 +132,7 @@ def init_duckdb_views():
         CREATE OR REPLACE VIEW reflow_ctq AS
         SELECT
             Panel_SN,
+            get_lot_no(Source_File) AS lot_no,
             {reflow_name} AS machine_name,
             {reflow_line} AS line,
             {reflow_station} AS station,
@@ -135,6 +148,7 @@ def init_duckdb_views():
         CREATE OR REPLACE VIEW deflux_ctq AS
         SELECT
             Panel_SN,
+            get_lot_no(Source_File) AS lot_no,
             {deflux_name} AS machine_name,
             {deflux_line} AS line,
             {deflux_station} AS station,

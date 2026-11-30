@@ -21,6 +21,12 @@ class UploadRateService:
         )
         overall_stats, process_stats, machine_rows = UploadRateChartRepository.get_overview_cards(where_clause)
 
+        #0. tính số lot
+        lot_count = (
+            UploadRateChartRepository
+            .get_lot_count(where_clause)
+        )
+
         # 1. Tổng Strip và Upload sau khi gộp cả 2 process rồi mới lọc trùng Panel_SN
         total_strip = overall_stats.get("total", 0)
         uploaded_strip = overall_stats.get("uploaded", 0)
@@ -70,6 +76,7 @@ class UploadRateService:
             "period_type": period_type,
             "period_value": period_value,
             "cards": {
+                "total_lot": lot_count,
                 "total_strip": total_strip,
                 "upload_strip": uploaded_strip,
                 "total_rate": total_rate,
