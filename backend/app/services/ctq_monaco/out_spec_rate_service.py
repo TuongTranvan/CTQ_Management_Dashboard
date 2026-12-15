@@ -3,11 +3,11 @@
 import calendar
 from datetime import date, datetime, timedelta
 
-from app.config.reflow_deflux_line_machine_config import (
+from app.config.ctq_monaco.reflow_deflux_line_machine_config import (
     DEFLUX_LINES,
     REFLOW_LINES,
 )
-from app.repository.out_spec_rate_repository import OutSpecRateRepository
+from app.repository.ctq_monaco.out_spec_rate_repository import OutSpecRateRepository
 
 
 class OutSpecRateService:

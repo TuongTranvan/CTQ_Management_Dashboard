@@ -1,0 +1,177 @@
+import React from "react";
+
+export interface DashboardSummaryData {
+  fpy_rate?: number;
+  avg_yield?: number;
+  yield_rate?: number;
+  total_pass?: number;
+  first_pass?: number;
+  pass_count?: number;
+  total_boards?: number;
+  total_inspected?: number;
+  total_count?: number;
+  total_lots?: number;
+  lot_count?: number;
+  total_machines?: number;
+  machine_count?: number;
+  active_machines?: number;
+  alert_lots?: number;
+  fail_lots?: number;
+  warning_lots?: number;
+  // Hỗ trợ trường hợp Backend bọc trong object con
+  summary?: Record<string, any>;
+  cards?: Record<string, any>;
+  [key: string]: any;
+}
+
+interface FPYAVISummaryCardsProps {
+  data: DashboardSummaryData | null;
+  fallbackMachineCount?: number;
+  fallbackAlertLotsCount?: number;
+  loading?: boolean;
+}
+
+export const FPYAVISummaryCards: React.FC<FPYAVISummaryCardsProps> = ({
+  data,
+  fallbackMachineCount = 0,
+  fallbackAlertLotsCount = 0,
+  loading = false,
+}) => {
+  // Lấy nguồn dữ liệu thực tế (hỗ trợ cả flat object lẫn nested summary/cards)
+  const src = data?.summary ?? data?.cards ?? data ?? {};
+
+  const totalPass = Number(
+    src.total_pass ?? src.first_pass ?? src.pass_count ?? 0
+  );
+  const totalInspected = Number(
+    src.total_boards ?? src.total_inspected ?? src.total_count ?? 0
+  );
+
+  // Nếu API không trả sẵn fpy_rate thì tự tính từ totalPass / totalInspected
+  const rawYield = src.fpy_rate ?? src.avg_yield ?? src.yield_rate;
+  const avgYield =
+    rawYield !== undefined && rawYield !== null
+      ? Number(rawYield)
+      : totalInspected > 0
+      ? (totalPass / totalInspected) * 100
+      : 0;
+
+  const lotCount = Number(src.total_lots ?? src.lot_count ?? 0);
+
+  const machineCount = Number(
+    src.total_machines ??
+      src.machine_count ??
+      src.active_machines ??
+      fallbackMachineCount
+  );
+
+  const alertLotsCount = Number(
+    src.alert_lots ??
+      src.fail_lots ??
+      src.warning_lots ??
+      fallbackAlertLotsCount
+  );
+
+  const isTargetMet = avgYield >= 80.0;
+
+  return (
+    <section
+      aria-label="Chỉ số tổng quan Yield"
+      className={`grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 items-stretch transition-opacity ${
+        loading ? "opacity-60" : "opacity-100"
+      }`}
+    >
+      {/* Card 1: Yield trung bình */}
+      <article className="bg-white border border-slate-200 rounded-md p-4 flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500">
+            Yield trung bình
+          </span>
+          <span
+            className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+              isTargetMet
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-amber-100 text-amber-800"
+            }`}
+          >
+            {isTargetMet ? "Đạt mục tiêu" : "Dưới mục tiêu"}
+          </span>
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span
+            className={`text-3xl font-bold tabular-nums ${
+              isTargetMet ? "text-emerald-700" : "text-amber-700"
+            }`}
+          >
+            {avgYield.toFixed(2)}%
+          </span>
+          <span className="text-xs text-slate-500 tabular-nums">
+            Ngưỡng: 80.0%
+          </span>
+        </div>
+      </article>
+
+      {/* Card 2: Tổng sản lượng Pass */}
+      <article className="bg-white border border-slate-200 rounded-md p-4 flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500">
+            Tổng sản lượng Pass
+          </span>
+          <i
+            className="fas fa-check-circle text-emerald-700 text-sm"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span className="text-3xl font-bold text-slate-900 tabular-nums">
+            {totalPass.toLocaleString("en-US")}
+          </span>
+          <span className="text-xs text-slate-500 tabular-nums">
+            / {totalInspected.toLocaleString("en-US")} pcs
+          </span>
+        </div>
+      </article>
+
+      {/* Card 3: Số Lot theo dõi */}
+      <article className="bg-white border border-slate-200 rounded-md p-4 flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500">
+            Số Lot theo dõi
+          </span>
+          <i
+            className="fas fa-box text-indigo-600 text-sm"
+            aria-hidden="true"
+          />
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span className="text-3xl font-bold text-slate-900 tabular-nums">
+            {lotCount.toLocaleString("en-US")}
+          </span>
+          <span className="text-xs text-slate-500 tabular-nums">
+            {machineCount > 0 ? `trên ${machineCount} máy AVI` : "Lot sản xuất"}
+          </span>
+        </div>
+      </article>
+
+      {/* Card 4: Lot cảnh báo / Lỗi */}
+      <article className="bg-white border border-slate-200 rounded-md p-4 flex flex-col justify-between gap-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-semibold text-slate-500">
+            Lot cảnh báo / Lỗi
+          </span>
+          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-semibold">
+            Cần kiểm tra
+          </span>
+        </div>
+        <div className="flex items-baseline gap-2">
+          <span className="text-3xl font-bold text-amber-700 tabular-nums">
+            {alertLotsCount.toLocaleString("en-US")}
+          </span>
+          <span className="text-xs text-slate-500 tabular-nums">
+            Yield dưới 98.0%
+          </span>
+        </div>
+      </article>
+    </section>
+  );
+};

@@ -77,3 +77,27 @@ npm install tailwindcss @tailwindcss/vite
 tối ưu
 
 
+FPY
+Machine
+      ↓
+Agent
+      ↓
+Data Lake (Share Folder)
+      ↓
+Dashboard
+      ↓
+Các dự án khác
+
+✅ Chỉ READ file nguồn
+✅ Chỉ COPY file
+✅ Không DELETE
+✅ Không MOVE
+✅ Không MODIFY
+✅ Chống file đang ghi
+✅ Copy theo CHUNK
+✅ 1 lần chỉ xử lý 1 file
+✅ Có STOP FLAG
+✅ Có LOG
+✅ Có STATUS
+✅ Có HISTORY
+✅ Dùng được cả Local và Production

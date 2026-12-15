@@ -1,5 +1,7 @@
+import math
+from collections import defaultdict
 from datetime import datetime, timedelta
-from app.repository.cpk_repository import CpkRepository
+from app.repository.ctq_monaco.cpk_repository import CpkRepository
 
 
 class CpkService:
@@ -12,15 +14,8 @@ class CpkService:
         end_date: str | None = None,
         week: str | None = None,
     ) -> tuple[str, str]:
-        """
-        Chuẩn hóa khoảng ngày [start_date, end_date]:
-        - Daily: giữ nguyên khoảng start_date -> end_date người dùng chọn.
-        - Weekly: trả về 7 ngày (Thứ 2 -> Chủ nhật) của tuần được chọn.
-        """
         if view_type.strip().lower() == "weekly":
             token = (week or start_date or "").strip().upper()
-
-            # Trường hợp truyền dạng '2026-W45' hoặc 'W45'
             if "W" in token:
                 if "-W" in token:
                     year_str, week_str = token.split("-W", 1)
@@ -33,7 +28,6 @@ class CpkService:
                 sunday = monday + timedelta(days=6)
                 return monday.isoformat(), sunday.isoformat()
 
-            # Trường hợp truyền một ngày bất kỳ trong tuần
             if start_date:
                 base_dt = datetime.strptime(
                     start_date.strip()[:10], "%Y-%m-%d"
@@ -68,7 +62,6 @@ class CpkService:
         table_name = CpkRepository.get_table(process)
         parameters = CpkRepository.get_parameter_definitions(table_name)
 
-        # Truy vấn 1 lần lấy CPK từng ngày cho toàn bộ parameter
         daily_cpk_map = CpkRepository.get_daily_cpk_batch(
             table_name=table_name,
             parameters=parameters,
@@ -78,11 +71,11 @@ class CpkService:
         )
 
         chart = []
+        by_date_map: dict[str, list[dict]] = defaultdict(list)
 
         for parameter_info in parameters:
             parameter = parameter_info["parameter"]
             rows = daily_cpk_map.get(parameter, [])
-
             if not rows:
                 continue
 
@@ -93,20 +86,25 @@ class CpkService:
                 if cpk is None:
                     continue
 
-                cpk_val = round(float(cpk), 4)
-                points.append(
-                    {
-                        "period": str(period),
-                        "cpk": cpk_val,
-                    }
-                )
+                raw_val = float(cpk)
+                if not math.isfinite(raw_val):
+                    continue
+
+                cpk_val = round(raw_val, 4)
+                period_str = str(period)
+
+                points.append({"period": period_str, "cpk": cpk_val})
                 cpk_values.append(cpk_val)
+
+                # Gom dữ liệu theo từng ngày để xếp hạng Top 5 của ngày đó
+                by_date_map[period_str].append(
+                    {"parameter": parameter, "cpk": cpk_val}
+                )
 
             if not cpk_values:
                 continue
 
             avg_cpk = round(sum(cpk_values) / len(cpk_values), 4)
-
             chart.append(
                 {
                     "parameter": parameter,
@@ -115,16 +113,45 @@ class CpkService:
                 }
             )
 
-        # Top 5 parameter có Avg CPK CAO NHẤT trong khoảng ngày đã chọn
-        chart.sort(key=lambda x: x["avg_cpk"], reverse=True)
+        # Top 5 parameter có Avg CPK thấp nhất trong khoảng ngày
+
+        chart.sort(
+            key=lambda x: x["avg_cpk"]
+        )
+
         chart = chart[:5]
 
-        # Summary card: trung bình CPK của Top 5 parameter cao nhất
+        top5_parameters = {
+            item["parameter"]
+            for item in chart
+        }
+
+        # 2. Top 5 parameter có CPK cao nhất theo TỪNG NGÀY
+        daily_top5 = []
+
+        for date_str in sorted(by_date_map.keys()):
+
+            filtered_items = [
+                item
+                for item in by_date_map[date_str]
+                if item["parameter"] in top5_parameters
+            ]
+
+            filtered_items.sort(
+                key=lambda x: x["cpk"]
+            )
+
+            daily_top5.append(
+                {
+                    "date": date_str,
+                    "top5": filtered_items,
+                }
+            )
+
         summary_cpk = None
         if chart:
             summary_cpk = round(
-                sum(item["avg_cpk"] for item in chart) / len(chart),
-                2,
+                sum(item["avg_cpk"] for item in chart) / len(chart), 2
             )
 
         return {
@@ -135,5 +162,6 @@ class CpkService:
             "line": line,
             "baseline": CpkService.BASELINE,
             "summary_cpk": summary_cpk,
-            "chart": chart,
+            "chart": chart,            # Top 5 trung bình cả khoảng ngày (vẽ biểu đồ đường)
+            "daily_top5": daily_top5,  # Top 5 của từng ngày trong khoảng ngày đó
         }

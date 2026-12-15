@@ -1,0 +1,824 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SPC Shipper Central Monitor — Tự động nhận diện Đa Công Đoạn &amp; Đa Máy 24/7</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d338c9dbe2aaaab7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'terminal-bg': '#0F172A',
+        'terminal-surface': '#1E293B',
+        'terminal-fg': '#E2E8F0',
+        'terminal-muted': '#94A3B8',
+        'terminal-success': '#4ADE80',
+        'terminal-warning': '#FBBF24',
+        'terminal-error': '#F87171',
+        'light-primary': '#00652C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#15803D',
+        'light-on-primary-container': '#D3FFD5',
+        'light-secondary': '#4E45D5',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3DFFF',
+        'light-on-secondary-container': '#1F00A4',
+        'light-tertiary': '#97344A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFD9DD',
+        'light-on-tertiary-container': '#630A25',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F6FBF2',
+        'light-on-background': '#181D17',
+        'light-surface': '#F6FBF2',
+        'light-surface-dim': '#D6DCD3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F5EC',
+        'light-surface-container': '#EAEFE6',
+        'light-surface-container-high': '#E4EAE1',
+        'light-surface-container-highest': '#DFE4DB',
+        'light-on-surface': '#181D17',
+        'light-surface-variant': '#DAE6D7',
+        'light-on-surface-variant': '#3F493F',
+        'light-outline': '#6F7A6E',
+        'light-outline-variant': '#BECABC',
+        'light-inverse-surface': '#2C322C',
+        'light-inverse-on-surface': '#EDF2E9',
+        'light-inverse-primary': '#79DB8D',
+        'dark-primary': '#79DB8D',
+        'dark-on-primary': '#003916',
+        'dark-primary-container': '#15803D',
+        'dark-on-primary-container': '#D3FFD5',
+        'dark-secondary': '#C3C0FF',
+        'dark-on-secondary': '#1F00A4',
+        'dark-secondary-container': '#3A2DC2',
+        'dark-on-secondary-container': '#B4B0FF',
+        'dark-tertiary': '#FFB2BD',
+        'dark-on-tertiary': '#630A25',
+        'dark-tertiary-container': '#B64C62',
+        'dark-on-tertiary-container': '#FFF1F1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DFE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#353B34',
+        'dark-surface-container-lowest': '#0A0F0A',
+        'dark-surface-container-low': '#181D17',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#262B26',
+        'dark-surface-container-highest': '#313630',
+        'dark-on-surface': '#DFE4DB',
+        'dark-surface-variant': '#3F493F',
+        'dark-on-surface-variant': '#BECABC',
+        'dark-outline': '#889487',
+        'dark-outline-variant': '#3F493F',
+        'dark-inverse-surface': '#DFE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D30',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Command Header -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md sticky top-0 z-20">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary shrink-0">
+          <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">hub</span>
+        </div>
+        <div class="flex flex-col">
+          <h1 class="font-headline text-headline-md text-light-on-surface tracking-tight" data-design-text-token="headline-md">
+            First Pass Yeild - Transfer file AVI
+          </h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Tự động nhận diện Đa Công Đoạn &amp; Đa Máy 24/7
+          </p>
+        </div>
+      </div>
+
+      <!-- Fleet Summary Counters -->
+      <div class="flex flex-wrap items-center gap-gutter-sm" aria-label="Tổng quan trạng thái máy">
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-surface-container border border-light-outline-variant">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Tổng:</span>
+          <span id="stat-total" class="font-label text-label-lg text-light-on-surface tabular-nums" data-design-text-token="label-lg">6 máy</span>
+        </div>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container">
+          <span class="w-2 h-2 rounded-full bg-light-on-primary-container" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Đang chạy:</span>
+          <span id="stat-running" class="font-label text-label-lg tabular-nums" data-design-text-token="label-lg">3</span>
+        </div>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-info-container text-on-info-container">
+          <span class="w-2 h-2 rounded-full bg-info" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Trực chờ:</span>
+          <span id="stat-waiting" class="font-label text-label-lg tabular-nums" data-design-text-token="label-lg">1</span>
+        </div>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container">
+          <span class="w-2 h-2 rounded-full bg-warning" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Tạm dừng:</span>
+          <span id="stat-paused" class="font-label text-label-lg tabular-nums" data-design-text-token="label-lg">1</span>
+        </div>
+        <div class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-light-error-container text-light-on-error-container">
+          <span class="w-2 h-2 rounded-full bg-light-error" aria-hidden="true"></span>
+          <span class="font-label text-label-sm" data-design-text-token="label-sm">Lỗi / Đã tắt:</span>
+          <span id="stat-error" class="font-label text-label-lg tabular-nums" data-design-text-token="label-lg">1</span>
+        </div>
+      </div>
+
+      <!-- Global Actions -->
+      <div class="flex items-center gap-gutter-sm">
+        <!-- COMPONENT: button-warning -->
+        <button id="btn-pause-all" data-component-id="button-warning" data-component-type="button" data-component-variant="warning" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-warning text-on-warning font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning transition-opacity duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause_circle</span>
+          <span data-design-text-token="label-lg">Tạm dừng TẤT CẢ</span>
+        </button>
+
+        <!-- COMPONENT: button-with-icon -->
+        <button id="btn-resume-all" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_circle</span>
+          <span data-design-text-token="label-lg">Tiếp tục TẤT CẢ</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Two-Pane Telemetry Grid -->
+    <div class="flex-1 grid grid-cols-1 lg:grid-cols-[320px_1fr]">
+
+      <!-- Left Sidebar: Machine Directory -->
+      <aside class="bg-light-surface-container-low border-r border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md">
+        <!-- Search Input -->
+        <!-- COMPONENT: input-field-icon -->
+        <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface">Tìm tên máy hoặc công đoạn</span>
+          <div class="relative flex items-center">
+            <span aria-hidden="true" class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 pointer-events-none">search</span>
+            <input id="machine-search" type="search" placeholder="VD: SPI, A03, REFLOW..." class="w-full rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none transition-colors duration-state-change ease-state-change">
+          </div>
+        </label>
+
+        <!-- Status Filter Tabs -->
+        <!-- COMPONENT: tabs-horizontal -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal">
+          <div id="filter-tablist" role="tablist" aria-label="Bộ lọc trạng thái máy" class="grid grid-cols-5 gap-gutter-xs p-gutter-xs rounded bg-light-surface-container border border-light-outline-variant">
+            <button role="tab" data-filter="all" aria-selected="true" tabindex="0" class="px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm border border-light-outline-variant transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Tất cả</span>
+            </button>
+            <button role="tab" data-filter="running" aria-selected="false" tabindex="-1" class="px-gutter-xs py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Chạy</span>
+            </button>
+            <button role="tab" data-filter="waiting" aria-selected="false" tabindex="-1" class="px-gutter-xs py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Chờ</span>
+            </button>
+            <button role="tab" data-filter="paused" aria-selected="false" tabindex="-1" class="px-gutter-xs py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Dừng</span>
+            </button>
+            <button role="tab" data-filter="error" aria-selected="false" tabindex="-1" class="px-gutter-xs py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-sm">Lỗi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Machine List Header -->
+        <div class="flex items-center justify-between px-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider" data-design-text-token="label-sm">Danh sách máy</span>
+          <span id="visible-count" class="font-label text-label-sm text-light-on-surface-variant tabular-nums" data-design-text-token="label-sm">6 / 6</span>
+        </div>
+
+        <!-- Machine List Container -->
+        <div id="machine-list" class="flex flex-col gap-gutter-sm overflow-y-auto" role="listbox" aria-label="Danh sách máy đang giám sát">
+          <!-- Populated by inline script -->
+        </div>
+      </aside>
+
+      <!-- Right Main Panel: Selected Machine Telemetry & Live Console -->
+      <main class="p-gutter-lg flex flex-col gap-gutter-lg bg-light-background">
+
+        <!-- Machine Overview & Progress Card -->
+        <!-- COMPONENT: card-elevated -->
+        <section data-component-id="card-elevated" data-component-type="card" data-component-variant="outlined" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+          <!-- Machine Header Row -->
+          <div class="flex flex-wrap items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <h2 id="detail-title" class="font-headline text-headline-lg text-light-on-surface" data-design-text-token="headline-lg">
+                  MÁY: S1SPI-A03 (SPI)
+                </h2>
+                <span id="detail-stage-chip" class="px-gutter-sm py-gutter-xs rounded bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+                  Công đoạn SPI
+                </span>
+              </div>
+              <p id="detail-updated" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums" data-design-text-token="mono-sm">
+                Cập nhật: 2026-12-08 16:28:30
+              </p>
+            </div>
+
+            <div id="detail-status-badge" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-surface-container-high text-light-on-surface-variant border border-light-outline-variant">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">ĐÃ TẮT</span>
+            </div>
+          </div>
+
+          <!-- Share Folder Path & Active File Grid -->
+          <div class="grid grid-cols-1 xl:grid-cols-2 gap-gutter-md">
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded p-gutter-md flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Thư mục Share</span>
+                <code id="detail-share-path" class="font-mono text-mono-md text-light-on-surface break-all" data-design-text-token="mono-md">\\10.201.21.10\v1smtlog$\SPI\S1SPI-A03</code>
+              </div>
+              <button id="btn-copy-path" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Sao chép đường dẫn Share" title="Sao chép đường dẫn" class="inline-flex items-center justify-center w-9 h-9 rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container-high hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">content_copy</span>
+              </button>
+            </div>
+
+            <div class="bg-light-surface-container-low border border-light-outline-variant rounded p-gutter-md flex flex-col gap-gutter-xs min-w-0">
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">File đang xử lý</span>
+              <code id="detail-current-file" class="font-mono text-mono-md text-light-secondary break-all" data-design-text-token="mono-md">-</code>
+            </div>
+          </div>
+
+          <!-- Progress Bar & Session Metrics -->
+          <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <span id="detail-progress-text" class="font-body text-body-md text-light-on-surface tabular-nums font-medium" data-design-text-token="body-md">
+                Tiến độ: 0 / 0 file (0.00 MB)
+              </span>
+              <span id="detail-session-note" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">
+                Đã thoát hẳn chương trình theo lệnh từ xa (Tổng phiên: 0 file)
+              </span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-light-surface-container-high overflow-hidden border border-light-outline-variant" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="detail-progress-track">
+              <div id="detail-progress-bar" class="h-full bg-light-primary rounded-full transition-all duration-surface-enter ease-surface-enter" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Machine Control Action Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button id="btn-pause-machine" data-component-id="button-warning" data-component-type="button" data-component-variant="warning" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-warning text-on-warning font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-warning transition-opacity duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause</span>
+                <span data-design-text-token="label-lg">TẠM DỪNG MÁY NÀY</span>
+              </button>
+
+              <button id="btn-resume-machine" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                <span data-design-text-token="label-lg">TIẾP TỤC CHẠY</span>
+              </button>
+            </div>
+
+            <button id="btn-exit-machine" data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-error text-light-on-error font-label text-label-lg hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-error transition-opacity duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">power_settings_new</span>
+              <span data-design-text-token="label-lg">TẮT HẲN CHƯƠNG TRÌNH (EXIT)</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Live Activity Log Console -->
+        <section class="flex-1 flex flex-col bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden min-h-[360px]">
+          <!-- Console Toolbar -->
+          <div class="px-gutter-md py-gutter-sm bg-light-surface-container-low border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-light-on-surface" aria-hidden="true">terminal</span>
+              <h3 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+                Log hoạt động trực tiếp của máy đang chọn
+              </h3>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <!-- Log Level Filter -->
+              <div id="log-filter-group" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container border border-light-outline-variant">
+                <button type="button" data-log-filter="all" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm border border-light-outline-variant">
+                  <span data-design-text-token="label-sm">Tất cả</span>
+                </button>
+                <button type="button" data-log-filter="warn" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm">
+                  <span data-design-text-token="label-sm">Cảnh báo</span>
+                </button>
+                <button type="button" data-log-filter="copy" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm">
+                  <span data-design-text-token="label-sm">Truyền tệp</span>
+                </button>
+              </div>
+
+              <button id="btn-copy-log" type="button" class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">content_copy</span>
+                <span data-design-text-token="label-sm">Sao chép log</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Dark Terminal Output -->
+          <div id="log-console" class="flex-1 bg-terminal-bg text-terminal-fg font-mono text-mono-sm p-gutter-md overflow-y-auto leading-relaxed space-y-1">
+            <!-- Populated by inline script -->
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Subtle Toast Feedback -->
+    <div id="toast-banner" class="fixed bottom-5 right-5 z-30 hidden items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-light-inverse-surface text-light-inverse-on-surface border border-light-outline">
+      <span class="material-symbols-outlined text-title-md text-light-inverse-primary" aria-hidden="true">check_circle</span>
+      <span id="toast-message" class="font-label text-label-lg" data-design-text-token="label-lg">Đã sao chép</span>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      const machines = [
+        {
+          id: "S1SPI-A03",
+          stage: "SPI",
+          stageLabel: "Công đoạn SPI",
+          status: "error",
+          statusText: "ĐÃ TẮT",
+          sharePath: "\\\\10.201.21.10\\v1smtlog$\\SPI\\S1SPI-A03",
+          currentFile: "-",
+          filesDone: 0,
+          filesTotal: 0,
+          totalMb: "0.00",
+          sessionNote: "Đã thoát hẳn chương trình theo lệnh từ xa (Tổng phiên: 0 file)",
+          updatedAt: "2026-12-08 16:28:30",
+          logs: [
+            { ts: "2026-12-07 16:31:44", type: "sep", msg: "==================================================" },
+            { ts: "2026-12-07 16:31:44", type: "info", msg: "KHOI DONG CHE DO 24/7 | Nguon: D:\\AutoExport\\SPCplus_data -> Dich: Y:\\SPI\\S1SPI-A03 | Da ghi nho trong so lich su: 0 file" },
+            { ts: "2026-12-07 16:33:55", type: "warn", msg: "Da thoat han theo lenh tu xa khi dang copy: AAA1105NYMA07106358_20260901030239_Pad.csv" },
+            { ts: "2026-12-07 16:35:30", type: "sep", msg: "==================================================" },
+            { ts: "2026-12-07 16:35:30", type: "info", msg: "KHOI DONG CHE DO 24/7 | Nguon: D:\\AutoExport\\SPCplus_data -> Dich: Y:\\SPI\\S1SPI-A03 | Da ghi nho trong so lich su: 44 file" },
+            { ts: "2026-12-07 16:35:58", type: "copy", msg: "Dang copy: 50 file moi (94/19350) | Tong: 989.1 MB" },
+            { ts: "2026-12-07 16:36:38", type: "copy", msg: "Dang copy: 100 file moi (144/19350) | Tong: 1979.7 MB" },
+            { ts: "2026-12-07 16:37:09", type: "copy", msg: "Dang copy: 150 file moi (194/19350) | Tong: 2971.1 MB" },
+            { ts: "2026-12-07 16:37:18", type: "warn", msg: "Da thoat han theo lenh tu xa khi dang copy: AAA1602NYMA07109289_2026090102162314_Pad.csv" },
+            { ts: "2026-12-08 15:58:14", type: "sep", msg: "==================================================" },
+            { ts: "2026-12-08 15:58:15", type: "info", msg: "KHOI DONG 24/7 | Nguon: D:\\AutoExport\\SPCplus_data -> Dich: \\\\10.201.21.10\\v1smtlog$\\SPI\\S1SPI-A03 | Mode: file_time | Lich su: 206 file" },
+            { ts: "2026-12-08 15:58:15", type: "warn", msg: "[CANH BAO] Khong tim thay thu muc nguon: D:\\AutoExport\\SPCplus_data (Thu lai sau 60s)" },
+            { ts: "2026-12-08 16:27:30", type: "sep", msg: "==================================================" },
+            { ts: "2026-12-08 16:27:30", type: "info", msg: "KHOI DONG 24/7 | Nguon: D:\\AutoExport\\SPCplus_data -> Dich: \\\\10.201.21.10\\v1smtlog$\\SPI\\S1SPI-A03 | Mode: file_time | Lich su: 206 file" },
+            { ts: "2026-12-08 16:27:30", type: "warn", msg: "[CANH BAO] Khong tim thay thu muc nguon: D:\\AutoExport\\SPCplus_data (Thu lai sau 60s)" },
+            { ts: "2026-12-08 16:28:30", type: "error", msg: "Da thoat han chuong trinh theo lenh tu xa (Tong phien: 0 file)." }
+          ]
+        },
+        {
+          id: "S1SPI-A01",
+          stage: "SPI",
+          stageLabel: "Công đoạn SPI",
+          status: "running",
+          statusText: "ĐANG CHẠY",
+          sharePath: "\\\\10.201.21.10\\v1smtlog$\\SPI\\S1SPI-A01",
+          currentFile: "BBB2409NYMA08114201_20261209091522_Pad.csv",
+          filesDone: 144,
+          filesTotal: 193,
+          totalMb: "1979.70",
+          sessionNote: "Đang đồng bộ liên tục 24/7 (Tổng phiên: 144 file)",
+          updatedAt: "2026-12-09 23:31:18",
+          logs: [
+            { ts: "2026-12-09 23:28:00", type: "info", msg: "KHOI DONG 24/7 | Nguon: D:\\AutoExport\\SPCplus_data -> Dich: \\\\10.201.21.10\\v1smtlog$\\SPI\\S1SPI-A01 | Mode: file_time" },
+            { ts: "2026-12-09 23:29:14", type: "copy", msg: "Dang copy: 50 file moi (50/193) | Tong: 682.4 MB" },
+            { ts: "2026-12-09 23:30:10", type: "copy", msg: "Dang copy: 100 file moi (100/193) | Tong: 1365.2 MB" },
+            { ts: "2026-12-09 23:31:18", type: "copy", msg: "Dang copy: 144 file moi (144/193) | Tong: 1979.7 MB" }
+          ]
+        },
+        {
+          id: "S1AOI-B02",
+          stage: "AOI",
+          stageLabel: "Công đoạn AOI",
+          status: "running",
+          statusText: "ĐANG CHẠY",
+          sharePath: "\\\\10.201.21.10\\v1smtlog$\\AOI\\S1AOI-B02",
+          currentFile: "AOI_L1_PCB9941_20261209_233105.xml",
+          filesDone: 312,
+          filesTotal: 450,
+          totalMb: "4120.40",
+          sessionNote: "Đang truyền ảnh & kết quả kiểm tra AOI (Tổng phiên: 312 file)",
+          updatedAt: "2026-12-09 23:31:45",
+          logs: [
+            { ts: "2026-12-09 23:10:02", type: "info", msg: "KHOI DONG 24/7 | Nguon: E:\\AOI_Export\\Result -> Dich: \\\\10.201.21.10\\v1smtlog$\\AOI\\S1AOI-B02 | Lich su: 1042 file" },
+            { ts: "2026-12-09 23:22:40", type: "copy", msg: "Dang copy: 200 file moi (200/450) | Tong: 2641.0 MB" },
+            { ts: "2026-12-09 23:31:45", type: "copy", msg: "Dang copy: 312 file moi (312/450) | Tong: 4120.4 MB" }
+          ]
+        },
+        {
+          id: "S1REFLOW-01",
+          stage: "REFLOW",
+          stageLabel: "Công đoạn REFLOW",
+          status: "running",
+          statusText: "ĐANG CHẠY",
+          sharePath: "\\\\10.201.21.10\\v1smtlog$\\REFLOW\\S1REFLOW-01",
+          currentFile: "OVEN_PROFILE_Z12_20261209_2330.csv",
+          filesDone: 89,
+          filesTotal: 120,
+          totalMb: "642.00",
+          sessionNote: "Đang ghi nhận profile nhiệt độ lò hàn (Tổng phiên: 89 file)",
+          updatedAt: "2026-12-09 23:31:50",
+          logs: [
+            { ts: "2026-12-09 23:00:00", type: "info", msg: "KHOI DONG 24/7 | Nguon: C:\\ReflowLogs\\Profile -> Dich: \\\\10.201.21.10\\v1smtlog$\\REFLOW\\S1REFLOW-01" },
+            { ts: "2026-12-09 23:31:50", type: "copy", msg: "Dang copy: 89 file moi (89/120) | Tong: 642.0 MB" }
+          ]
+        },
+        {
+          id: "S2SPI-A04",
+          stage: "SPI",
+          stageLabel: "Công đoạn SPI",
+          status: "waiting",
+          statusText: "TRỰC CHỜ",
+          sharePath: "\\\\10.201.21.10\\v1smtlog$\\SPI\\S2SPI-A04",
+          currentFile: "-",
+          filesDone: 120,
+          filesTotal: 120,
+          totalMb: "1524.80",
+          sessionNote: "Đã hoàn tất hàng đợi, đang trực chờ file mới mỗi 5s",
+          updatedAt: "2026-12-09 23:30:12",
+          logs: [
+            { ts: "2026-12-09 23:18:10", type: "copy", msg: "Da dong bo xong 120/120 file | Tong: 1524.8 MB" },
+            { ts: "2026-12-09 23:30:12", type: "info", msg: "Trang thai TRUC CHO: Khong co file moi trong thu muc nguon D:\\AutoExport\\SPCplus_data" }
+          ]
+        },
+        {
+          id: "S2AOI-B05",
+          stage: "AOI",
+          stageLabel: "Công đoạn AOI",
+          status: "paused",
+          statusText: "TẠM DỪNG",
+          sharePath: "\\\\10.201.21.10\\v1smtlog$\\AOI\\S2AOI-B05",
+          currentFile: "AOI_L2_PCB7720_20261209_221401.xml",
+          filesDone: 45,
+          filesTotal: 180,
+          totalMb: "590.20",
+          sessionNote: "Tạm dừng theo lệnh từ trạm điều khiển trung tâm",
+          updatedAt: "2026-12-09 22:15:00",
+          logs: [
+            { ts: "2026-12-09 22:14:01", type: "copy", msg: "Dang copy: 45 file moi (45/180) | Tong: 590.2 MB" },
+            { ts: "2026-12-09 22:15:00", type: "warn", msg: "TAM DUNG: Nhan lenh tam dung tu Central Monitor." }
+          ]
+        }
+      ];
+
+      let selectedId = "S1SPI-A03";
+      let statusFilter = "all";
+      let searchQuery = "";
+      let logFilter = "all";
+
+      const listEl = document.getElementById("machine-list");
+      const visibleCountEl = document.getElementById("visible-count");
+      const searchEl = document.getElementById("machine-search");
+      const filterButtons = document.querySelectorAll("#filter-tablist [role='tab']");
+      const logFilterButtons = document.querySelectorAll("#log-filter-group [data-log-filter]");
+
+      function getStatusBadgeClasses(status) {
+        if (status === "running") {
+          return {
+            pill: "bg-light-primary-container text-light-on-primary-container",
+            dot: "bg-light-primary"
+          };
+        }
+        if (status === "waiting") {
+          return {
+            pill: "bg-info-container text-on-info-container",
+            dot: "bg-info"
+          };
+        }
+        if (status === "paused") {
+          return {
+            pill: "bg-warning-container text-on-warning-container",
+            dot: "bg-warning"
+          };
+        }
+        return {
+          pill: "bg-light-error-container text-light-on-error-container",
+          dot: "bg-light-error"
+        };
+      }
+
+      function updateStats() {
+        const total = machines.length;
+        const running = machines.filter(m => m.status === "running").length;
+        const waiting = machines.filter(m => m.status === "waiting").length;
+        const paused = machines.filter(m => m.status === "paused").length;
+        const error = machines.filter(m => m.status === "error").length;
+
+        document.getElementById("stat-total").textContent = `${total} máy`;
+        document.getElementById("stat-running").textContent = String(running);
+        document.getElementById("stat-waiting").textContent = String(waiting);
+        document.getElementById("stat-paused").textContent = String(paused);
+        document.getElementById("stat-error").textContent = String(error);
+      }
+
+      function renderMachineList() {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = machines.filter(m => {
+          const matchesFilter = statusFilter === "all" || m.status === statusFilter;
+          const matchesSearch = !q || m.id.toLowerCase().includes(q) || m.stage.toLowerCase().includes(q);
+          return matchesFilter && matchesSearch;
+        });
+
+        visibleCountEl.textContent = `${filtered.length} / ${machines.length}`;
+        listEl.innerHTML = "";
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+            <div class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-lowest text-center">
+              <p class="font-body text-body-sm text-light-on-surface-variant">Không tìm thấy máy phù hợp.</p>
+            </div>
+          `;
+          return;
+        }
+
+        filtered.forEach(m => {
+          const isSelected = m.id === selectedId;
+          const badge = getStatusBadgeClasses(m.status);
+          const item = document.createElement("button");
+          item.type = "button";
+          item.setAttribute("role", "option");
+          item.setAttribute("aria-selected", String(isSelected));
+          item.dataset.componentId = "card-interactive-2";
+          item.dataset.componentType = "card";
+          item.dataset.componentVariant = "interactive";
+          item.className = isSelected
+            ? "w-full text-left bg-light-surface-container-lowest border-2 border-light-primary rounded p-gutter-sm flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change"
+            : "w-full text-left bg-light-surface-container-lowest border border-light-outline-variant rounded p-gutter-sm hover:bg-light-surface-container flex items-center justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change";
+
+          item.innerHTML = `
+            <div class="flex items-center gap-gutter-sm min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 ${badge.dot}" aria-hidden="true"></span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-title text-title-md text-light-on-surface truncate" data-design-text-token="title-md">${m.id}</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">${m.stage} • ${m.filesDone}/${m.filesTotal} file</span>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm shrink-0 ${badge.pill}" data-design-text-token="label-sm">${m.statusText}</span>
+          `;
+
+          item.addEventListener("click", () => {
+            selectedId = m.id;
+            renderMachineList();
+            renderDetail();
+          });
+
+          listEl.appendChild(item);
+        });
+      }
+
+      function renderDetail() {
+        const m = machines.find(x => x.id === selectedId) || machines[0];
+        if (!m) return;
+
+        document.getElementById("detail-title").textContent = `MÁY: ${m.id} (${m.stage})`;
+        document.getElementById("detail-stage-chip").textContent = m.stageLabel;
+        document.getElementById("detail-updated").textContent = `Cập nhật: ${m.updatedAt}`;
+        document.getElementById("detail-share-path").textContent = m.sharePath;
+        document.getElementById("detail-current-file").textContent = m.currentFile;
+
+        const badge = getStatusBadgeClasses(m.status);
+        const badgeEl = document.getElementById("detail-status-badge");
+        badgeEl.className = `inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full ${badge.pill}`;
+        badgeEl.innerHTML = `<span class="font-label text-label-lg" data-design-text-token="label-lg">${m.statusText}</span>`;
+
+        const pct = m.filesTotal > 0 ? Math.round((m.filesDone / m.filesTotal) * 100) : 0;
+        document.getElementById("detail-progress-text").textContent = `Tiến độ: ${m.filesDone} / ${m.filesTotal} file (${m.totalMb} MB)`;
+        document.getElementById("detail-session-note").textContent = m.sessionNote;
+        document.getElementById("detail-progress-track").setAttribute("aria-valuenow", String(pct));
+        document.getElementById("detail-progress-bar").style.width = `${pct}%`;
+
+        renderLogs(m);
+      }
+
+      function renderLogs(m) {
+        const logEl = document.getElementById("log-console");
+        const filteredLogs = m.logs.filter(entry => {
+          if (logFilter === "warn") return entry.type === "warn" || entry.type === "error";
+          if (logFilter === "copy") return entry.type === "copy";
+          return true;
+        });
+
+        logEl.innerHTML = "";
+        filteredLogs.forEach(entry => {
+          const line = document.createElement("div");
+          line.className = "flex gap-gutter-sm";
+          let msgClass = "text-terminal-fg";
+          if (entry.type === "warn") msgClass = "text-terminal-warning";
+          if (entry.type === "error") msgClass = "text-terminal-error";
+          if (entry.type === "copy") msgClass = "text-terminal-success";
+          if (entry.type === "sep") msgClass = "text-terminal-muted";
+
+          line.innerHTML = `
+            <span class="text-terminal-muted shrink-0 tabular-nums">[${entry.ts}]</span>
+            <span class="${msgClass} break-all">${entry.msg}</span>
+          `;
+          logEl.appendChild(line);
+        });
+        logEl.scrollTop = logEl.scrollHeight;
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById("toast-banner");
+        document.getElementById("toast-message").textContent = msg;
+        toast.classList.remove("hidden");
+        toast.classList.add("flex");
+        setTimeout(() => {
+          toast.classList.add("hidden");
+          toast.classList.remove("flex");
+        }, 2200);
+      }
+
+      function nowTimestamp() {
+        return "2026-12-09 23:32:10";
+      }
+
+      searchEl.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderMachineList();
+      });
+
+      filterButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          statusFilter = btn.dataset.filter;
+          filterButtons.forEach(b => {
+            const active = b === btn;
+            b.setAttribute("aria-selected", String(active));
+            b.setAttribute("tabindex", active ? "0" : "-1");
+            b.className = active
+              ? "px-gutter-xs py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm border border-light-outline-variant transition-colors duration-state-change ease-state-change"
+              : "px-gutter-xs py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors duration-state-change ease-state-change";
+          });
+          renderMachineList();
+        });
+      });
+
+      logFilterButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          logFilter = btn.dataset.logFilter;
+          logFilterButtons.forEach(b => {
+            const active = b === btn;
+            b.className = active
+              ? "px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm border border-light-outline-variant"
+              : "px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm";
+          });
+          const m = machines.find(x => x.id === selectedId);
+          if (m) renderLogs(m);
+        });
+      });
+
+      document.getElementById("btn-copy-path").addEventListener("click", () => {
+        const m = machines.find(x => x.id === selectedId);
+        if (m) showToast(`Đã sao chép: ${m.sharePath}`);
+      });
+
+      document.getElementById("btn-copy-log").addEventListener("click", () => {
+        showToast("Đã sao chép toàn bộ log hoạt động");
+      });
+
+      document.getElementById("btn-pause-machine").addEventListener("click", () => {
+        const m = machines.find(x => x.id === selectedId);
+        if (!m) return;
+        m.status = "paused";
+        m.statusText = "TẠM DỪNG";
+        m.updatedAt = nowTimestamp();
+        m.sessionNote = "Tạm dừng theo lệnh người vận hành";
+        m.logs.push({ ts: m.updatedAt, type: "warn", msg: "TAM DUNG: Da gui lenh tam dung may nay." });
+        updateStats();
+        renderMachineList();
+        renderDetail();
+        showToast(`Đã tạm dừng máy ${m.id}`);
+      });
+
+      document.getElementById("btn-resume-machine").addEventListener("click", () => {
+        const m = machines.find(x => x.id === selectedId);
+        if (!m) return;
+        m.status = "running";
+        m.statusText = "ĐANG CHẠY";
+        m.updatedAt = nowTimestamp();
+        m.sessionNote = "Đang đồng bộ liên tục 24/7";
+        m.logs.push({ ts: m.updatedAt, type: "info", msg: "TIEP TUC CHAY: Da khoi dong lai tien trinh dong bo." });
+        updateStats();
+        renderMachineList();
+        renderDetail();
+        showToast(`Đã tiếp tục chạy máy ${m.id}`);
+      });
+
+      document.getElementById("btn-exit-machine").addEventListener("click", () => {
+        const m = machines.find(x => x.id === selectedId);
+        if (!m) return;
+        m.status = "error";
+        m.statusText = "ĐÃ TẮT";
+        m.currentFile = "-";
+        m.updatedAt = nowTimestamp();
+        m.sessionNote = "Đã thoát hẳn chương trình theo lệnh từ xa";
+        m.logs.push({ ts: m.updatedAt, type: "error", msg: "Da thoat han chuong trinh theo lenh tu xa." });
+        updateStats();
+        renderMachineList();
+        renderDetail();
+        showToast(`Đã tắt chương trình trên ${m.id}`);
+      });
+
+      document.getElementById("btn-pause-all").addEventListener("click", () => {
+        const ts = nowTimestamp();
+        machines.forEach(m => {
+          if (m.status === "running" || m.status === "waiting") {
+            m.status = "paused";
+            m.statusText = "TẠM DỪNG";
+            m.updatedAt = ts;
+            m.logs.push({ ts, type: "warn", msg: "TAM DUNG TAT CA: Nhan lenh tam dung toan he thong." });
+          }
+        });
+        updateStats();
+        renderMachineList();
+        renderDetail();
+        showToast("Đã tạm dừng tất cả các máy đang chạy");
+      });
+
+      document.getElementById("btn-resume-all").addEventListener("click", () => {
+        const ts = nowTimestamp();
+        machines.forEach(m => {
+          if (m.status === "paused") {
+            m.status = "running";
+            m.statusText = "ĐANG CHẠY";
+            m.updatedAt = ts;
+            m.logs.push({ ts, type: "info", msg: "TIEP TUC TAT CA: Khoi phuc trang thai hoat dong 24/7." });
+          }
+        });
+        updateStats();
+        renderMachineList();
+        renderDetail();
+        showToast("Đã tiếp tục tất cả các máy");
+      });
+
+      updateStats();
+      renderMachineList();
+      renderDetail();
+    })();
+  </script>
+
+
+</body></html>

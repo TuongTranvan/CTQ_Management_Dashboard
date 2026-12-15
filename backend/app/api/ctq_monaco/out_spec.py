@@ -3,8 +3,8 @@ from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.services.out_of_spec_list_service import OutOfSpecListService
-from app.services.out_spec_rate_service import OutSpecRateService
+from app.services.ctq_monaco.out_of_spec_list_service import OutOfSpecListService
+from app.services.ctq_monaco.out_spec_rate_service import OutSpecRateService
 
 router = APIRouter()
 

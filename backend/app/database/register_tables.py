@@ -1,5 +1,5 @@
 # app/database/register_tables.py
-from app.config.reflow_deflux_line_machine_config import MACHINE_MAPPING
+from app.config.ctq_monaco.reflow_deflux_line_machine_config import MACHINE_MAPPING
 from app.database.connection import conn
 import os
 

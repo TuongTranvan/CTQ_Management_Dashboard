@@ -2,9 +2,9 @@
 
 from fastapi import APIRouter, HTTPException
 
-from app.services.cpk_service import CpkService
+from app.services.ctq_monaco.cpk_service import CpkService
 from app.database.connection import conn
-from app.repository.cpk_repository import CpkRepository
+from app.repository.ctq_monaco.cpk_repository import CpkRepository
 
 router = APIRouter()
 
