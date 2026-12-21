@@ -1,37 +1,15 @@
 import React, { useMemo } from "react";
 
-export interface MachineSummaryItem {
-  machine_id?: string;
-  id?: string;
-  machine?: string;
-  stage?: string;
-  fpy_rate?: number;
-  yield_rate?: number;
-  yieldPct?: number;
-  total_pass?: number;
-  first_pass?: number;
-  pass?: number;
-  total_fail?: number;
-  fail_count?: number;
-  fail?: number;
-  total_boards?: number;
-  total?: number;
-  active_lot?: string;
-  latest_lot?: string;
-  last_lot?: string;
-  [key: string]: any;
-}
-
 interface FPYAVIMachineCardsProps {
-  machines: MachineSummaryItem[] | Record<string, any> | null;
+  machines: any[] | Record<string, any> | null;
   selectedMachineId: string;
   loading?: boolean;
   onSelectMachine: (machineId: string) => void;
 }
 
 function getTierStyle(pct: number) {
-  if (pct >= 98.0) return { bar: "bg-emerald-700", text: "text-emerald-700" };
-  if (pct >= 96.5) return { bar: "bg-amber-600", text: "text-amber-700" };
+  if (pct >= 80.0) return { bar: "bg-emerald-700", text: "text-emerald-700" };
+  // if (pct >= 96.5) return { bar: "bg-amber-600", text: "text-amber-700" };
   return { bar: "bg-red-700", text: "text-red-700" };
 }
 
@@ -41,21 +19,10 @@ export const FPYAVIMachineCards: React.FC<FPYAVIMachineCardsProps> = ({
   loading = false,
   onSelectMachine,
 }) => {
-  // Chuẩn hóa mọi kiểu dữ liệu trả về từ API thành mảng đồng nhất
   const normalizedMachines = useMemo(() => {
     if (!machines) return [];
     if (Array.isArray(machines)) return machines;
-    if (Array.isArray(machines.machines)) return machines.machines;
     if (Array.isArray(machines.items)) return machines.items;
-    if (Array.isArray(machines.data)) return machines.data;
-
-    // Trường hợp API trả về dạng object: { "AVI-S01": { pass: 100, ... } }
-    if (typeof machines === "object") {
-      return Object.entries(machines).map(([key, val]) => ({
-        machine_id: key,
-        ...(typeof val === "object" && val !== null ? val : {}),
-      }));
-    }
     return [];
   }, [machines]);
 
@@ -68,9 +35,7 @@ export const FPYAVIMachineCards: React.FC<FPYAVIMachineCardsProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h2 className="text-lg font-bold text-slate-900">
-            Yield hiện tại theo Máy
-          </h2>
+          <h2 className="text-lg font-bold text-slate-900">Yield hiện tại theo Máy</h2>
           {selectedMachineId !== "all" && (
             <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-xs font-semibold">
               Đang lọc: {selectedMachineId}
@@ -97,26 +62,14 @@ export const FPYAVIMachineCards: React.FC<FPYAVIMachineCardsProps> = ({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
           {normalizedMachines.map((m, idx) => {
-            const id = m.machine_id || m.machine || m.id || `AVI-${idx + 1}`;
-            const pass = Number(
-              m.total_pass ?? m.first_pass ?? m.pass_count ?? m.pass ?? 0
-            );
-            const fail = Number(
-              m.total_fail ?? m.fail_count ?? m.ng_count ?? m.fail ?? 0
-            );
-            const total = Number(m.total_boards ?? m.total ?? pass + fail);
+            // Backend trả về: machine_id, lot_count, total_units, reject_units, avg_yield
+            const id = m.machine_id || `AVI-${idx + 1}`;
+            const total = Number(m.total_units ?? 0);
+            const fail = Number(m.reject_units ?? m.total_reject_units ?? 0);
+            const pass = Math.max(0, total - fail);
+            const yieldPct = Number(m.avg_yield ?? 0);
+            const lotCount = Number(m.lot_count ?? 0);
 
-            // Tự tính Yield nếu backend không trả sẵn trường fpy_rate
-            const rawYield = m.fpy_rate ?? m.yield_rate ?? m.yieldPct;
-            const yieldPct =
-              rawYield !== undefined && rawYield !== null
-                ? Number(rawYield)
-                : total > 0
-                ? (pass / total) * 100
-                : 0;
-
-            const activeLot =
-              m.active_lot || m.latest_lot || m.last_lot || m.lot_number || "—";
             const isSelected = selectedMachineId === id;
             const tier = getTierStyle(yieldPct);
 
@@ -134,19 +87,17 @@ export const FPYAVIMachineCards: React.FC<FPYAVIMachineCardsProps> = ({
                 <div className="flex items-center justify-between gap-1">
                   <span className="text-sm font-bold text-slate-900">{id}</span>
                   <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-semibold">
-                    {m.stage || "AVI"}
+                    {lotCount} Lots
                   </span>
                 </div>
 
                 <div className="flex flex-col gap-0.5">
-                  <span
-                    className={`text-2xl font-bold ${tier.text} tabular-nums`}
-                  >
+                  <span className={`text-2xl font-bold ${tier.text} tabular-nums`}>
                     {yieldPct.toFixed(2)}%
                   </span>
-                  <code className="font-mono text-xs text-slate-500 truncate">
-                    {activeLot}
-                  </code>
+                  <span className="text-xs text-slate-500">
+                    Tổng: {total.toLocaleString("en-US")} units
+                  </span>
                 </div>
 
                 <div className="flex flex-col gap-1.5">

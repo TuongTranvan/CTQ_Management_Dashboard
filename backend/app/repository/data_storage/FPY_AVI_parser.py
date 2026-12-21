@@ -1,78 +1,51 @@
-import os
+import csv
+import json
 import re
-
 from datetime import datetime
 from pathlib import Path
 
 
 class FPYAVIParser:
 
-    # =====================================================
-    # REGEX PATTERNS
-    # =====================================================
-
     FILENAME_PATTERN = re.compile(
-        r"(.+?)--(\d+)_(\d{8})_(\d{6})\.lot$",
-        re.IGNORECASE
+        r"^(.+?)--(\d+)_(\d{8})_(\d{6})\.lot$",
+        re.IGNORECASE,
     )
 
     FIELD_PATTERN_TEMPLATE = r"(?im)^[ \t]*{field}[ \t]*:[ \t]*(.*)$"
 
-    MACHINE_SUMMARY_PATTERN = re.compile(
+    # Nhận diện các section ***Title***
+    SECTION_HEADER_PATTERN = re.compile(
+        r"^\*{5,}\s*([^\*\r\n]+?)\s*\*{5,}\s*$",
+        re.MULTILINE,
+    )
+
+    MACHINE_SUMMARY_TOTALS_PATTERN = re.compile(
         r"Total Reject units\s*:\s*(\d+).*?"
         r"Total Good units\s*:\s*(\d+).*?"
         r"Total units\s*:\s*(\d+).*?"
         r"Machine Yield\s*:\s*([\d.]+)\s*%",
-        re.IGNORECASE | re.DOTALL
+        re.IGNORECASE | re.DOTALL,
     )
 
-    REJECT_SECTION_PATTERN = re.compile(
-        r"^[ \t]*Reject Summary\s*-\s*"
-        r"([^\r\n*]+)",
-        re.IGNORECASE | re.MULTILINE
-    )
-
-    PASS_REJECT_PATTERN = re.compile(
-        r"Total Reject units\s*:\s*(\d+)",
-        re.IGNORECASE
-    )
-
-    PASS_TOTAL_PATTERN = re.compile(
-        r"Total units\s*:\s*(\d+)",
-        re.IGNORECASE
-    )
-
-    PASS_YIELD_PATTERN = re.compile(
-        r"Cycle Yield\s*:\s*([\d.]+)\s*%",
-        re.IGNORECASE
-    )
+    PASS_REJECT_PATTERN = re.compile(r"Total Reject units\s*:\s*(\d+)", re.IGNORECASE)
+    PASS_TOTAL_PATTERN = re.compile(r"Total units\s*:\s*(\d+)", re.IGNORECASE)
+    PASS_YIELD_PATTERN = re.compile(r"Cycle Yield\s*:\s*([\d.]+)\s*%", re.IGNORECASE)
 
     # =====================================================
-    # HELPER FUNCTIONS
+    # HELPERS
     # =====================================================
 
     @staticmethod
-    def extract_value(
-        content: str,
-        field_name: str
-    ):
-
+    def extract_value(content: str, field_name: str):
         pattern = re.compile(
-            FPYAVIParser.FIELD_PATTERN_TEMPLATE.format(
-                field=re.escape(field_name)
-            )
+            FPYAVIParser.FIELD_PATTERN_TEMPLATE.format(field=re.escape(field_name))
         )
-
         match = pattern.search(content)
-
-        if match:
-            return match.group(1).strip()
-
-        return None
+        return match.group(1).strip() if match else None
 
     @staticmethod
     def safe_int(value, default=0):
-
         try:
             return int(value)
         except (TypeError, ValueError):
@@ -80,409 +53,285 @@ class FPYAVIParser:
 
     @staticmethod
     def safe_float(value, default=0.0):
-
         try:
             return float(value)
         except (TypeError, ValueError):
             return default
 
     @staticmethod
-    def parse_datetime(
-        date_value,
-        time_value
-    ):
-
+    def parse_datetime(date_value, time_value):
         if not date_value or not time_value:
             return None
-
         try:
-            return datetime.strptime(
-                f"{date_value} {time_value}",
-                "%m/%d/%Y %H:%M:%S"
-            )
-
+            return datetime.strptime(f"{date_value} {time_value}", "%m/%d/%Y %H:%M:%S")
         except ValueError:
             return None
 
+    @staticmethod
+    def _split_sections(content: str) -> list[tuple[str, str]]:
+        """
+        Tách nội dung file .lot thành danh sách (section_title, section_body)
+        dựa trên các dòng phân cách *****Title*****.
+        """
+        headers = list(FPYAVIParser.SECTION_HEADER_PATTERN.finditer(content))
+        sections = []
+        for idx, match in enumerate(headers):
+            title = match.group(1).strip()
+            start = match.end()
+            end = headers[idx + 1].start() if idx + 1 < len(headers) else len(content)
+            sections.append((title, content[start:end]))
+        return sections
+
     # =====================================================
-    # MACHINE SUMMARY
+    # PARSE REJECT SUMMARY (MAIN)
     # =====================================================
 
     @staticmethod
-    def get_machine_summary(content: str):
+    def parse_main_reject_summary(section_body: str) -> dict:
+        """
+        Lấy toàn bộ các trường trong phần Reject Summary chính
+        và 4 trường tổng kết bên dưới dấu ===.
+        """
+        items = {}
+        parts = re.split(r"={10,}", section_body)
+        items_block = parts[0] if parts else ""
 
-        result = {
+        for line in items_block.splitlines():
+            line = line.strip()
+            if not line or ":" not in line:
+                continue
+            key, val = line.split(":", 1)
+            key = key.strip()
+            val = val.strip()
+            if key:
+                items[key] = FPYAVIParser.safe_int(val, val)
+
+        totals = {
             "total_reject_units": 0,
             "total_good_units": 0,
             "total_units": 0,
-            "machine_yield": 0.0
+            "machine_yield": 0.0,
+        }
+        match = FPYAVIParser.MACHINE_SUMMARY_TOTALS_PATTERN.search(section_body)
+        if match:
+            totals["total_reject_units"] = int(match.group(1))
+            totals["total_good_units"] = int(match.group(2))
+            totals["total_units"] = int(match.group(3))
+            totals["machine_yield"] = float(match.group(4))
+
+        return {
+            "summary_items": items,
+            **totals,
         }
 
-        # Machine Summary được đọc riêng, không lấy
-        # các giá trị trong Reject Summary sections.
-
-        first_reject_section = (
-            FPYAVIParser.REJECT_SECTION_PATTERN.search(
-                content
-            )
-        )
-
-        if first_reject_section:
-
-            machine_content = content[
-                :first_reject_section.start()
-            ]
-
-        else:
-
-            machine_content = content
-
-        match = (
-            FPYAVIParser.MACHINE_SUMMARY_PATTERN.search(
-                machine_content
-            )
-        )
-
-        if not match:
-            return result
-
-        result["total_reject_units"] = int(
-            match.group(1)
-        )
-
-        result["total_good_units"] = int(
-            match.group(2)
-        )
-
-        result["total_units"] = int(
-            match.group(3)
-        )
-
-        result["machine_yield"] = float(
-            match.group(4)
-        )
-
-        return result
-
     # =====================================================
-    # REJECT SUMMARY SECTIONS
+    # PARSE REJECT BREAK DOWN (STRICTLY BOUNDED)
     # =====================================================
 
     @staticmethod
-    def get_reject_summaries(content: str):
+    def parse_reject_breakdown(section_body: str) -> dict:
+        """
+        Chỉ lấy dữ liệu nằm bên trong section Reject Break Down.
+        Không đọc vượt ra ngoài section này.
+        """
+        breakdown = {}
+        current_category = "General"
 
-        passes = []
-
-        sections = list(
-            FPYAVIParser.REJECT_SECTION_PATTERN.finditer(
-                content
-            )
-        )
-
-        for index, section_match in enumerate(sections):
-
-            pass_name = (
-                section_match.group(1).strip()
-            )
-
-            section_start = section_match.end()
-
-            if index + 1 < len(sections):
-
-                section_end = (
-                    sections[index + 1].start()
-                )
-
-            else:
-
-                section_end = len(content)
-
-            section_content = content[
-                section_start:section_end
-            ]
-
-            reject_match = (
-                FPYAVIParser.PASS_REJECT_PATTERN.search(
-                    section_content
-                )
-            )
-
-            total_match = (
-                FPYAVIParser.PASS_TOTAL_PATTERN.search(
-                    section_content
-                )
-            )
-
-            yield_match = (
-                FPYAVIParser.PASS_YIELD_PATTERN.search(
-                    section_content
-                )
-            )
-
-            if not all([
-                reject_match,
-                total_match,
-                yield_match
-            ]):
+        for raw_line in section_body.splitlines():
+            line = raw_line.strip()
+            if not line:
                 continue
 
-            passes.append({
-                "pass_name": pass_name,
+            # Dòng phân nhóm con: -----Bottom Vision-----
+            cat_match = re.match(r"^-{3,}\s*([^-]+?)\s*-{3,}$", line)
+            if cat_match:
+                current_category = cat_match.group(1).strip()
+                breakdown.setdefault(current_category, {})
+                continue
 
-                "pass_reject_units": int(
-                    reject_match.group(1)
-                ),
+            if ":" in line:
+                defect_name, count_str = line.rsplit(":", 1)
+                defect_name = defect_name.strip()
+                count_val = FPYAVIParser.safe_int(count_str.strip(), None)
+                if defect_name and count_val is not None:
+                    breakdown.setdefault(current_category, {})
+                    breakdown[current_category][defect_name] = count_val
 
-                "pass_total_units": int(
-                    total_match.group(1)
-                ),
-
-                "pass_yield": float(
-                    yield_match.group(1)
-                )
-            })
-
-        return passes
+        return breakdown
 
     # =====================================================
-    # PARSE FILE
+    # PARSE .LOT FILE
     # =====================================================
 
     @staticmethod
-    def parse_file(file_path: str):
-
+    def parse_lot_file(file_path: str):
         try:
-
             path = Path(file_path)
-
-            # READ ONLY
-            with path.open(
-                "r",
-                encoding="utf-8",
-                errors="replace"
-            ) as file:
-
-                content = file.read()
+            with path.open("r", encoding="utf-8", errors="replace") as f:
+                content = f.read()
 
             file_name = path.name
-
-            # =============================================
-            # FILE NAME INFORMATION
-            # =============================================
-
-            lot_number = None
-            package_type = None
+            lot_number_from_file = None
+            process_code = None
             lot_file_datetime = None
 
-            filename_match = (
-                FPYAVIParser.FILENAME_PATTERN.match(
-                    file_name
-                )
-            )
-
-            if filename_match:
-
-                lot_number = filename_match.group(1)
-
-                package_type = filename_match.group(2)
-
-                date_part = filename_match.group(3)
-
-                time_part = filename_match.group(4)
-
+            fn_match = FPYAVIParser.FILENAME_PATTERN.match(file_name)
+            if fn_match:
+                lot_number_from_file = fn_match.group(1).strip()
+                process_code = fn_match.group(2).strip()
                 try:
-
-                    lot_file_datetime = (
-                        datetime.strptime(
-                            f"{date_part}{time_part}",
-                            "%Y%m%d%H%M%S"
-                        )
+                    lot_file_datetime = datetime.strptime(
+                        f"{fn_match.group(3)}{fn_match.group(4)}",
+                        "%Y%m%d%H%M%S",
                     )
-
                 except ValueError:
                     pass
 
-            # =============================================
-            # HEADER INFORMATION
-            # =============================================
-
-            machine_id = FPYAVIParser.extract_value(
-                content,
-                "Machine ID"
+            # Header fields (Ưu tiên giá trị trong Performance Data, fallback tên file)
+            lot_number = (
+                FPYAVIParser.extract_value(content, "Lot Number")
+                or lot_number_from_file
+            )
+            lot_quantity = FPYAVIParser.safe_int(
+                FPYAVIParser.extract_value(content, "Lot Quantity")
+            )
+            machine_id = FPYAVIParser.extract_value(content, "Machine ID")
+            jobspec = FPYAVIParser.extract_value(content, "JobSpec")
+            handler_pkg = FPYAVIParser.extract_value(content, "Handler Pkg")
+            output_type = FPYAVIParser.extract_value(content, "Output Type")
+            rescan_cycle = FPYAVIParser.safe_int(
+                FPYAVIParser.extract_value(content, "Num. of Rescan Cycle")
+            )
+            lot_time = FPYAVIParser.safe_float(
+                FPYAVIParser.extract_value(content, "Lot Time(Min)")
+            )
+            run_time = FPYAVIParser.safe_float(
+                FPYAVIParser.extract_value(content, "Run Time(Min)")
+            )
+            start_datetime = FPYAVIParser.parse_datetime(
+                FPYAVIParser.extract_value(content, "Start Date"),
+                FPYAVIParser.extract_value(content, "Start Time"),
+            )
+            end_datetime = FPYAVIParser.parse_datetime(
+                FPYAVIParser.extract_value(content, "End Date"),
+                FPYAVIParser.extract_value(content, "End Time"),
             )
 
-            jobspec = FPYAVIParser.extract_value(
-                content,
-                "JobSpec"
-            )
+            # Tách sections để đảm bảo không đọc lấn vùng
+            sections = FPYAVIParser._split_sections(content)
 
-            handler_pkg = FPYAVIParser.extract_value(
-                content,
-                "Handler Pkg"
-            )
+            main_summary = {
+                "summary_items": {},
+                "total_reject_units": 0,
+                "total_good_units": 0,
+                "total_units": 0,
+                "machine_yield": 0.0,
+            }
+            reject_breakdown = {}
+            passes = []
 
-            rescan_cycle = FPYAVIParser.extract_value(
-                content,
-                "Num. of Rescan Cycle"
-            )
+            for title, body in sections:
+                title_lower = title.lower()
 
-            lot_time = FPYAVIParser.extract_value(
-                content,
-                "Lot Time(Min)"
-            )
+                if title_lower == "reject summary":
+                    main_summary = FPYAVIParser.parse_main_reject_summary(body)
 
-            run_time = FPYAVIParser.extract_value(
-                content,
-                "Run Time(Min)"
-            )
+                elif title_lower == "reject break down":
+                    reject_breakdown = FPYAVIParser.parse_reject_breakdown(body)
 
-            start_date = FPYAVIParser.extract_value(
-                content,
-                "Start Date"
-            )
-
-            start_time = FPYAVIParser.extract_value(
-                content,
-                "Start Time"
-            )
-
-            end_date = FPYAVIParser.extract_value(
-                content,
-                "End Date"
-            )
-
-            end_time = FPYAVIParser.extract_value(
-                content,
-                "End Time"
-            )
-
-            # =============================================
-            # DATE TIME
-            # =============================================
-
-            start_datetime = (
-                FPYAVIParser.parse_datetime(
-                    start_date,
-                    start_time
-                )
-            )
-
-            end_datetime = (
-                FPYAVIParser.parse_datetime(
-                    end_date,
-                    end_time
-                )
-            )
-
-            # =============================================
-            # MACHINE SUMMARY
-            # =============================================
-
-            machine_summary = (
-                FPYAVIParser.get_machine_summary(
-                    content
-                )
-            )
-
-            # =============================================
-            # REJECT SUMMARY
-            # =============================================
-
-            passes = (
-                FPYAVIParser.get_reject_summaries(
-                    content
-                )
-            )
-
-            # =============================================
-            # FILE METADATA
-            # =============================================
+                elif title_lower.startswith("reject summary -"):
+                    pass_name = title.split("-", 1)[1].strip()
+                    r_match = FPYAVIParser.PASS_REJECT_PATTERN.search(body)
+                    t_match = FPYAVIParser.PASS_TOTAL_PATTERN.search(body)
+                    y_match = FPYAVIParser.PASS_YIELD_PATTERN.search(body)
+                    if r_match and t_match and y_match:
+                        passes.append({
+                            "pass_name": pass_name,
+                            "pass_reject_units": int(r_match.group(1)),
+                            "pass_total_units": int(t_match.group(1)),
+                            "pass_yield": float(y_match.group(1)),
+                        })
 
             file_stat = path.stat()
 
-            file_modified_time = (
-                datetime.fromtimestamp(
-                    file_stat.st_mtime
-                )
-            )
-
-            # =============================================
-            # RETURN
-            # =============================================
-
             return {
-
                 "file_name": file_name,
-
                 "file_path": str(path),
-
-                "file_modified_time":
-                    file_modified_time,
-
+                "file_modified_time": datetime.fromtimestamp(file_stat.st_mtime),
                 "file_size": file_stat.st_size,
-
                 "lot_number": lot_number,
-
-                "package_type": package_type,
-
-                "lot_file_datetime":
-                    lot_file_datetime,
-
+                "process_code": process_code,
+                "lot_file_datetime": lot_file_datetime,
+                "lot_quantity": lot_quantity,
                 "machine_id": machine_id,
-
                 "jobspec": jobspec,
-
                 "handler_pkg": handler_pkg,
-
-                "rescan_cycle":
-                    FPYAVIParser.safe_int(
-                        rescan_cycle
-                    ),
-
-                "lot_time":
-                    FPYAVIParser.safe_float(
-                        lot_time
-                    ),
-
-                "run_time":
-                    FPYAVIParser.safe_float(
-                        run_time
-                    ),
-
-                "start_datetime":
-                    start_datetime,
-
-                "end_datetime":
-                    end_datetime,
-
-                "total_reject_units":
-                    machine_summary[
-                        "total_reject_units"
-                    ],
-
-                "total_good_units":
-                    machine_summary[
-                        "total_good_units"
-                    ],
-
-                "total_units":
-                    machine_summary[
-                        "total_units"
-                    ],
-
-                "machine_yield":
-                    machine_summary[
-                        "machine_yield"
-                    ],
-
-                "passes": passes
+                "output_type": output_type,
+                "rescan_cycle": rescan_cycle,
+                "lot_time": lot_time,
+                "run_time": run_time,
+                "start_datetime": start_datetime,
+                "end_datetime": end_datetime,
+                "total_reject_units": main_summary["total_reject_units"],
+                "total_good_units": main_summary["total_good_units"],
+                "total_units": main_summary["total_units"],
+                "machine_yield": main_summary["machine_yield"],
+                "reject_summary_json": json.dumps(
+                    main_summary["summary_items"], ensure_ascii=False
+                ),
+                "reject_breakdown_json": json.dumps(
+                    reject_breakdown, ensure_ascii=False
+                ),
+                "passes": passes,
             }
 
         except Exception as ex:
-
-            print(
-                f"FPY AVI Parse Error: "
-                f"{file_path} - {ex}"
-            )
-
+            print(f"FPY AVI Parse Error: {file_path} - {ex}")
             return None
+
+    # =====================================================
+    # PARSE LotInfo-YYYYMM.dat FILE
+    # =====================================================
+
+    @staticmethod
+    def parse_lotinfo_dat_file(file_path: str, machine_id: str) -> list[dict]:
+        """
+        Đọc toàn bộ dữ liệu từ file LotInfo-YYYYMM.dat trong LotRec.
+        Tự động nhận diện delimiter (tab, comma, semicolon, pipe).
+        """
+        path = Path(file_path)
+        records = []
+
+        with path.open("r", encoding="utf-8", errors="replace") as f:
+            lines = [line.strip() for line in f if line.strip()]
+
+        if not lines:
+            return records
+
+        sample = lines[0]
+        delimiter = "\t"
+        for cand in ["\t", ",", "|", ";"]:
+            if cand in sample:
+                delimiter = cand
+                break
+
+        reader = csv.reader(lines, delimiter=delimiter)
+        rows = list(reader)
+        if not rows:
+            return records
+
+        headers = [h.strip() for h in rows[0]]
+        for row_idx, row in enumerate(rows[1:], start=1):
+            row_dict = {}
+            for col_idx, header in enumerate(headers):
+                col_name = header or f"col_{col_idx}"
+                row_dict[col_name] = row[col_idx].strip() if col_idx < len(row) else None
+
+            records.append({
+                "machine_id": machine_id,
+                "file_name": path.name,
+                "row_number": row_idx,
+                "data": row_dict,
+            })
+
+        return records

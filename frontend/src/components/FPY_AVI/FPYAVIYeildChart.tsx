@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 
 interface FPYAVIYeildChartProps {
   lots: any[];
@@ -6,62 +6,98 @@ interface FPYAVIYeildChartProps {
   onSelectLot: (lotNumber: string) => void;
 }
 
+interface ChartPoint {
+  x: number;
+  y: number;
+  yieldPct: number;
+  lotNumber: string;
+  machineId: string;
+  time: string;
+  fullTime: string;
+  color: string;
+}
+
+// Bảng màu dịu mắt, hài hòa (Muted Modern Tones)
+const MACHINE_COLORS = [
+  "#10B981", // Emerald dịu
+  "#3B82F6", // Blue dịu
+  "#F59E0B", // Amber ấm
+  "#8B5CF6", // Violet nhạt
+  "#EC4899", // Rose dịu
+  "#06B6D4", // Cyan dịu
+  "#6366F1", // Indigo nhạt
+  "#84CC16", // Lime dịu
+];
+
 export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
   lots,
   selectedLotNumber,
   onSelectLot,
 }) => {
+  const [selectedMachine, setSelectedMachine] = useState<string | null>(null);
+  const [hoveredPoint, setHoveredPoint] = useState<ChartPoint | null>(null);
+  const [hoveredMachine, setHoveredMachine] = useState<string | null>(null);
+
   const width = 1120;
-  const height = 280;
-  const padLeft = 96;
-  const padRight = 96;
-  const padTop = 28;
-  const padBottom = 56;
+  const height = 270;
+  const padLeft = 64;
+  const padRight = 84;
+  const padTop = 24;
+  const padBottom = 48;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  // Sắp xếp các Lot theo thời gian start_datetime tăng dần từ trái sang phải
-  const sortedLots = useMemo(() => {
+  // 1. Sắp xếp Lot theo thời gian tăng dần
+  const allSortedLots = useMemo(() => {
     return [...(lots || [])].sort((a, b) =>
       String(a.start_datetime || "").localeCompare(String(b.start_datetime || ""))
     );
   }, [lots]);
 
-  // Tính khoảng trục Y động dựa trên giá trị machine_yield thực tế
+  // 2. Gán màu cho từng máy
+  const { machines, machineColorMap } = useMemo(() => {
+    const uniqueMachines = Array.from(
+      new Set(allSortedLots.map((l) => String(l.machine_id || "Unknown")))
+    ).sort();
+
+    const colorMap: Record<string, string> = {};
+    uniqueMachines.forEach((m, idx) => {
+      colorMap[m] = MACHINE_COLORS[idx % MACHINE_COLORS.length];
+    });
+
+    return { machines: uniqueMachines, machineColorMap: colorMap };
+  }, [allSortedLots]);
+
+  // 3. Lọc theo máy đang chọn
+  const visibleLots = useMemo(() => {
+    if (!selectedMachine) return allSortedLots;
+    return allSortedLots.filter(
+      (l) => String(l.machine_id || "Unknown") === selectedMachine
+    );
+  }, [allSortedLots, selectedMachine]);
+
+  // 4. Tính trục Y gọn gàng (bước chia chẵn đẹp)
   const { minY, maxY, yTicks } = useMemo(() => {
     const maxVal = 100;
-    if (sortedLots.length === 0) {
-      return {
-        minY: 80,
-        maxY: 100,
-        yTicks: Array.from({ length: 5 }, (_, i) => 80 + i * 5),
-      };
+    if (visibleLots.length === 0) {
+      return { minY: 75, maxY: 100, yTicks: [75, 80, 85, 90, 95, 100] };
     }
 
-    const yields = sortedLots.map((l) =>
+    const yields = visibleLots.map((l) =>
       Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0)
     );
-    const lowest = Math.min(...yields, 80); // Bao gồm mốc mục tiêu 80%
+    const lowest = Math.min(...yields, 80);
+    const step = lowest >= 85 ? 5 : lowest >= 65 ? 5 : 10;
+    const computedMin = Math.max(0, Math.floor((lowest - 2) / step) * step);
 
-    const range = maxVal - lowest;
-    const stepRaw = range <= 5 ? 1 : range <= 15 ? 2 : range <= 40 ? 5 : 10;
-    const computedMin = Math.max(
-      0,
-      Math.floor((lowest - stepRaw * 0.5) / stepRaw) * stepRaw
-    );
+    const ticks: number[] = [];
+    for (let v = computedMin; v <= maxVal; v += step) {
+      ticks.push(v);
+    }
+    if (ticks[ticks.length - 1] < maxVal) ticks.push(maxVal);
 
-    const tickCount = 6;
-    const tickStep = (maxVal - computedMin) / (tickCount - 1);
-    const ticks = Array.from({ length: tickCount }, (_, i) =>
-      Number((computedMin + i * tickStep).toFixed(1))
-    );
-
-    return {
-      minY: computedMin,
-      maxY: maxVal,
-      yTicks: ticks,
-    };
-  }, [sortedLots]);
+    return { minY: computedMin, maxY: maxVal, yTicks: ticks };
+  }, [visibleLots]);
 
   const yPos = (val: number) => {
     const clamped = Math.max(minY, Math.min(maxY, val));
@@ -69,228 +105,351 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
     return padTop + plotH - ((clamped - minY) / span) * plotH;
   };
 
-  const xPos = (idx: number) => {
-    if (sortedLots.length <= 1) return padLeft + plotW / 2;
-    return padLeft + (idx / (sortedLots.length - 1)) * plotW;
+  const xPos = (idx: number, total: number) => {
+    if (total <= 1) return padLeft + plotW / 2;
+    return padLeft + (idx / (total - 1)) * plotW;
   };
 
-  const points = sortedLots.map((l, i) => {
-    const yieldPct = Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0);
-    const rawTime = String(l.start_datetime || l.updated_at || "");
-    // Cắt lấy giờ:phút (HH:mm) từ chuỗi ISO datetime (VD: 2026-12-15T08:30:00 -> 08:30)
-    const timeStr = rawTime.length >= 16 ? rawTime.slice(11, 16) : rawTime.slice(0, 5);
+  // 5. Tạo điểm và tách đường theo từng máy
+  const { allPoints, machineLines } = useMemo(() => {
+    const total = visibleLots.length;
+    const pts: ChartPoint[] = visibleLots.map((l, i) => {
+      const yieldPct = Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0);
+      const rawTime = String(l.start_datetime || l.updated_at || "");
+      const timeStr = rawTime.length >= 16 ? rawTime.slice(11, 16) : rawTime.slice(0, 5);
+      const fullTime = rawTime.replace("T", " ").slice(0, 16);
+      const machineId = String(l.machine_id || "Unknown");
 
-    return {
-      x: xPos(i),
-      y: yPos(yieldPct),
-      yieldPct,
-      lotNumber: l.lot_number || "",
-      machineId: l.machine_id || "",
-      time: timeStr,
-    };
-  });
+      return {
+        x: xPos(i, total),
+        y: yPos(yieldPct),
+        yieldPct,
+        lotNumber: String(l.lot_number || ""),
+        machineId,
+        time: timeStr,
+        fullTime,
+        color: machineColorMap[machineId] || "#10B981",
+      };
+    });
 
-  const polylinePts = points
-    .map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`)
-    .join(" ");
-  const areaPts =
-    points.length > 0
-      ? `${points[0].x.toFixed(1)},${(padTop + plotH).toFixed(1)} ${polylinePts} ${points[
-          points.length - 1
-        ].x.toFixed(1)},${(padTop + plotH).toFixed(1)}`
-      : "";
+    const grouped: Record<string, ChartPoint[]> = {};
+    pts.forEach((p) => {
+      if (!grouped[p.machineId]) grouped[p.machineId] = [];
+      grouped[p.machineId].push(p);
+    });
 
+    const lines = Object.entries(grouped).map(([machineId, mPoints]) => ({
+      machineId,
+      color: machineColorMap[machineId] || "#10B981",
+      polylinePts: mPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
+    }));
+
+    return { allPoints: pts, machineLines: lines };
+  }, [visibleLots, minY, maxY, machineColorMap]);
+
+  // Giãn nhãn trục X tối đa ~10 mốc để luôn thoáng
+  const labelStep = Math.max(1, Math.ceil(allPoints.length / 10));
   const targetVal = 80;
   const targetY = yPos(targetVal);
+  const focusMachine = hoveredMachine || hoveredPoint?.machineId || selectedMachine;
 
   return (
     <section
       aria-label="Biểu đồ đường Yield theo thời gian Lot lên máy"
-      className="bg-white border border-slate-200 rounded-md p-6 flex flex-col gap-4"
+      className="bg-white border border-slate-200/80 rounded-lg p-5 flex flex-col gap-4"
     >
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-lg font-bold text-slate-900">
-            Biểu đồ đường Yield theo thời gian Lot lên máy
+      {/* Header tối giản */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-800">
+            Biểu đồ Yield theo thời gian Lot lên máy
           </h2>
-          <p className="text-xs text-slate-500">
-            Theo dõi tỷ lệ Machine Yield (%) của từng Lot so với ngưỡng mục tiêu {targetVal.toFixed(1)}%
+          <p className="text-xs text-slate-400 mt-0.5">
+            Di chuột vào điểm để xem chi tiết · Bấm vào tên máy để lọc riêng
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-700" />
-            <span className="text-xs font-semibold text-slate-600">Đạt (≥80%)</span>
+        {/* Thanh chọn máy gọn nhẹ */}
+        {machines.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedMachine(null)}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                selectedMachine === null
+                  ? "bg-slate-800 text-white"
+                  : "bg-slate-100 text-slate-500 hover:bg-slate-200/70"
+              }`}
+            >
+              Tất cả ({machines.length})
+            </button>
+
+            {machines.map((mId) => {
+              const isSelected = selectedMachine === mId;
+              const isDimmed = selectedMachine !== null && !isSelected;
+
+              return (
+                <button
+                  key={mId}
+                  type="button"
+                  onClick={() => setSelectedMachine(isSelected ? null : mId)}
+                  onMouseEnter={() => !selectedMachine && setHoveredMachine(mId)}
+                  onMouseLeave={() => setHoveredMachine(null)}
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer border ${
+                    isSelected
+                      ? "bg-slate-50 border-slate-300 text-slate-800"
+                      : "bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50"
+                  } ${isDimmed ? "opacity-40" : "opacity-100"}`}
+                >
+                  <span
+                    className="w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: machineColorMap[mId] }}
+                  />
+                  <span>{mId}</span>
+                </button>
+              );
+            })}
           </div>
-          {/* <div className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-600" />
-            <span className="text-xs font-semibold text-slate-600">Cảnh báo (96.5–98%)</span>
-          </div> */}
-          <div className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-red-700" />
-            <span className="text-xs font-semibold text-slate-600">Thấp (&lt;80%)</span>
-          </div>
-        </div>
+        )}
       </div>
 
-      <div className="w-full overflow-x-auto">
-        {points.length === 0 ? (
-          <p className="py-8 text-center text-sm text-slate-500">
+      {/* Khu vực biểu đồ */}
+      <div className="relative w-full overflow-x-auto">
+        {allPoints.length === 0 ? (
+          <p className="py-10 text-center text-sm text-slate-400">
             Không có dữ liệu Lot để vẽ biểu đồ.
           </p>
         ) : (
-          <svg
-            viewBox={`0 0 ${width} ${height}`}
-            className="w-full h-auto min-w-[760px]"
-            role="img"
-            aria-label="Biểu đồ đường tỷ lệ Yield của từng Lot"
-          >
-            <defs>
-              <linearGradient id="yieldAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#047857" stopOpacity="0.14" />
-                <stop offset="100%" stopColor="#047857" stopOpacity="0.01" />
-              </linearGradient>
-            </defs>
+          <div className="relative min-w-[760px]">
+            <svg
+              viewBox={`0 0 ${width} ${height}`}
+              className="w-full h-auto select-none"
+              role="img"
+              aria-label="Biểu đồ đường tỷ lệ Yield của từng Lot"
+              onMouseLeave={() => {
+                setHoveredPoint(null);
+                setHoveredMachine(null);
+              }}
+            >
+              {/* Tô nền đỏ cực nhạt cho vùng dưới Target 80% */}
+              {targetVal > minY && targetVal <= maxY && (
+                <rect
+                  x={padLeft}
+                  y={targetY}
+                  width={plotW}
+                  height={padTop + plotH - targetY}
+                  fill="#FEF2F2"
+                  fillOpacity="0.55"
+                />
+              )}
 
-            {yTicks.map((tick) => {
-              const y = yPos(tick);
-              return (
-                <g key={tick}>
+              {/* Lưới ngang trục Y */}
+              {yTicks.map((tick) => {
+                const y = yPos(tick);
+                return (
+                  <g key={tick}>
+                    <line
+                      x1={padLeft}
+                      y1={y}
+                      x2={width - padRight}
+                      y2={y}
+                      stroke="#F1F5F9"
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={padLeft - 10}
+                      y={y + 4}
+                      textAnchor="end"
+                      fill="#94A3B8"
+                      fontSize="11"
+                      fontFamily="monospace"
+                    >
+                      {tick}%
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Đường Target 80% */}
+              {targetVal >= minY && targetVal <= maxY && (
+                <g>
                   <line
                     x1={padLeft}
-                    y1={y}
+                    y1={targetY}
                     x2={width - padRight}
-                    y2={y}
-                    stroke="#E2E8F0"
-                    strokeWidth={1}
-                    strokeDasharray="3 3"
+                    y2={targetY}
+                    stroke="#F87171"
+                    strokeWidth={1.2}
+                    strokeDasharray="4 4"
                   />
                   <text
-                    x={padLeft - 10}
-                    y={y + 4}
-                    textAnchor="end"
-                    fill="#475569"
-                    fontSize="12"
-                    fontWeight="400"
+                    x={width - padRight + 8}
+                    y={targetY + 4}
+                    textAnchor="start"
+                    fill="#EF4444"
+                    fontSize="10.5"
+                    fontWeight="500"
                     fontFamily="monospace"
                   >
-                    {Number.isInteger(tick) ? `${tick}%` : `${tick.toFixed(1)}%`}
+                    Target {targetVal}%
                   </text>
                 </g>
-              );
-            })}
+              )}
 
-            {targetVal >= minY && targetVal <= maxY && (
-              <g>
-                <line
-                  x1={padLeft}
-                  y1={targetY}
-                  x2={width - padRight}
-                  y2={targetY}
-                  stroke="#4F46E5"
-                  strokeWidth={1.5}
-                  strokeDasharray="6 4"
-                />
-                <text
-                  x={width - padRight + 8}
-                  y={targetY + 4}
-                  textAnchor="start"
-                  fill="#4F46E5"
-                  fontSize="11"
-                  fontWeight="600"
-                  fontFamily="monospace"
-                >
-                  Target {targetVal}%
-                </text>
-              </g>
-            )}
+              {/* Đường thẳng từng máy (tự làm mờ máy không liên quan khi hover) */}
+              {machineLines.map((line) => {
+                const isDimmed =
+                  focusMachine !== null && focusMachine !== line.machineId;
+                const isFocused = focusMachine === line.machineId;
 
-            <polygon points={areaPts} fill="url(#yieldAreaGrad)" />
-            <polyline
-              points={polylinePts}
-              fill="none"
-              stroke="#047857"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-
-            {points.map((p, idx) => {
-              const isSelected = p.lotNumber === selectedLotNumber;
-              let dotFill = "#047857";
-              if (p.yieldPct < 96.5) dotFill = "#B91C1C";
-              else if (p.yieldPct < 98.0) dotFill = "#B45309";
-
-              const shortLot = p.lotNumber.replace("LOT-", "");
-
-              return (
-                <g
-                  key={`${p.lotNumber}-${idx}`}
-                  className="cursor-pointer"
-                  onClick={() => onSelectLot(p.lotNumber)}
-                >
-                  <line
-                    x1={p.x}
-                    y1={p.y}
-                    x2={p.x}
-                    y2={padTop + plotH}
-                    stroke="#CBD5E1"
-                    strokeWidth="1"
-                    strokeDasharray="2 3"
-                  />
-                  {isSelected && (
-                    <circle
-                      cx={p.x}
-                      cy={p.y}
-                      r="10"
-                      fill={dotFill}
-                      fillOpacity="0.18"
-                    />
-                  )}
-                  <circle
-                    cx={p.x}
-                    cy={p.y}
-                    r={isSelected ? 6 : 5}
-                    fill={dotFill}
-                    stroke="#FFFFFF"
-                    strokeWidth="2"
-                  />
-                  <text
-                    x={p.x}
-                    y={p.y - 12}
-                    textAnchor="middle"
-                    fill={dotFill}
-                    fontSize="12"
-                    fontWeight="700"
-                    fontFamily="monospace"
+                return (
+                  <g
+                    key={line.machineId}
+                    className="transition-opacity duration-150"
+                    style={{ opacity: isDimmed ? 0.16 : 1 }}
                   >
-                    {p.yieldPct.toFixed(2)}%
-                  </text>
+                    <polyline
+                      points={line.polylinePts}
+                      fill="none"
+                      stroke={line.color}
+                      strokeWidth={isFocused ? 2.6 : 2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </g>
+                );
+              })}
+
+              {/* Nhãn trục X thoáng, chỉ hiện giờ */}
+              {allPoints.map((p, idx) => {
+                if (idx % labelStep !== 0 && idx !== allPoints.length - 1) {
+                  return null;
+                }
+                return (
                   <text
+                    key={`x-lbl-${idx}`}
                     x={p.x}
-                    y={padTop + plotH + 18}
+                    y={padTop + plotH + 22}
                     textAnchor="middle"
-                    fill="#0F172A"
+                    fill="#64748B"
                     fontSize="11"
-                    fontWeight="600"
                     fontFamily="monospace"
                   >
                     {p.time}
                   </text>
-                  <text
-                    x={p.x}
-                    y={padTop + plotH + 34}
-                    textAnchor="middle"
-                    fill="#475569"
-                    fontSize="11"
+                );
+              })}
+
+              {/* Các điểm dữ liệu: Chỉ hiện chấm khi lọc 1 máy, điểm lỗi <80%, hoặc khi hover */}
+                            {/* Luôn hiển thị đầy đủ các chấm tròn lõi trắng viền màu */}
+              {allPoints.map((p, idx) => {
+                const isSelected = p.lotNumber === selectedLotNumber;
+                const isHovered =
+                  hoveredPoint?.lotNumber === p.lotNumber &&
+                  hoveredPoint?.machineId === p.machineId;
+                const isLowYield = p.yieldPct < 80;
+                const isDimmed =
+                  focusMachine !== null && focusMachine !== p.machineId;
+
+                const dotColor = isLowYield ? "#EF4444" : p.color;
+
+                return (
+                  <g
+                    key={`${p.lotNumber}-${idx}`}
+                    className="cursor-pointer transition-opacity duration-150"
+                    style={{ opacity: isDimmed ? 0.16 : 1 }}
+                    onClick={() => onSelectLot(p.lotNumber)}
+                    onMouseEnter={() => {
+                      setHoveredPoint(p);
+                      if (!selectedMachine) setHoveredMachine(p.machineId);
+                    }}
                   >
-                    {shortLot} ({p.machineId})
-                  </text>
-                </g>
+                    {(isSelected || isHovered) && (
+                      <>
+                        <line
+                          x1={p.x}
+                          y1={padTop}
+                          x2={p.x}
+                          y2={padTop + plotH}
+                          stroke="#CBD5E1"
+                          strokeWidth="1"
+                          strokeDasharray="3 3"
+                        />
+                        <circle
+                          cx={p.x}
+                          cy={p.y}
+                          r="9"
+                          fill={dotColor}
+                          fillOpacity="0.16"
+                        />
+                      </>
+                    )}
+
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r={isSelected || isHovered ? 4.8 : isLowYield ? 3.8 : 3.2}
+                      fill={isLowYield ? "#EF4444" : "#FFFFFF"}
+                      stroke={dotColor}
+                      strokeWidth="2"
+                    />
+
+                    {/* Vùng bắt sự kiện chuột rộng để hover cực nhạy */}
+                    <circle
+                      cx={p.x}
+                      cy={p.y}
+                      r="14"
+                      fill="transparent"
+                    />
+                  </g>
+                );
+              })}
+            </svg>
+
+            {/* Tooltip thông minh không bao giờ bị cắt viền */}
+            {hoveredPoint && (() => {
+              const xRatio = hoveredPoint.x / width;
+              const isNearTop = hoveredPoint.y < padTop + 75;
+              const translateX =
+                xRatio < 0.12 ? "0%" : xRatio > 0.88 ? "-100%" : "-50%";
+
+              return (
+                <div
+                  className="pointer-events-none absolute z-30 rounded-md bg-slate-800/95 px-3 py-2 text-xs text-white shadow-lg border border-slate-700/80 whitespace-nowrap"
+                  style={{
+                    left: `${xRatio * 100}%`,
+                    top: `${(hoveredPoint.y / height) * 100}%`,
+                    transform: `translate(${translateX}, ${
+                      isNearTop ? "14px" : "calc(-100% - 14px)"
+                    })`,
+                  }}
+                >
+                  <div className="flex items-center gap-1.5 font-semibold border-b border-slate-700 pb-1 mb-1">
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: hoveredPoint.color }}
+                    />
+                    <span>{hoveredPoint.lotNumber}</span>
+                    <span className="text-slate-400 font-normal">
+                      ({hoveredPoint.machineId})
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 text-[11px]">
+                    <span className="text-slate-300 font-mono">
+                      {hoveredPoint.fullTime}
+                    </span>
+                    <span
+                      className={`font-mono font-semibold ${
+                        hoveredPoint.yieldPct < 80 ? "text-red-400" : "text-emerald-400"
+                      }`}
+                    >
+                      {hoveredPoint.yieldPct.toFixed(2)}%
+                    </span>
+                  </div>
+                </div>
               );
-            })}
-          </svg>
+            })()}
+          </div>
         )}
       </div>
     </section>

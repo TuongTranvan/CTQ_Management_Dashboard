@@ -104,7 +104,7 @@ export const FPYAVISummaryCards: React.FC<FPYAVISummaryCardsProps> = ({
           <span className="text-3xl font-bold text-amber-700 tabular-nums">
             {alertLotsCount.toLocaleString("en-US")}
           </span>
-          <span className="text-xs text-slate-500 tabular-nums">Yield dưới 98.0%</span>
+          <span className="text-xs text-slate-500 tabular-nums">Yield dưới 80.0%</span>
         </div>
       </article>
     </section>

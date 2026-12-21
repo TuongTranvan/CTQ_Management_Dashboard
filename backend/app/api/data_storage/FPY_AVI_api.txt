@@ -28,6 +28,11 @@ PeriodType = Literal[
     "custom",
 ]
 
+FolderType = Literal[
+    "LotRec",
+    "LotRec-1stScan",
+]
+
 
 def validate_machine(machine_id: str | None) -> str | None:
     if not machine_id:
@@ -49,6 +54,7 @@ def validate_machine(machine_id: str | None) -> str | None:
 def build_filters(
     period: PeriodType,
     machine_id: str | None,
+    folder_type: FolderType | None,
     start_date: date | None,
     end_date: date | None,
     week: str | None,
@@ -56,8 +62,6 @@ def build_filters(
 ) -> dict:
     """
     Validate and normalize Dashboard filters.
-
-    Service converts period selections into start_date/end_date.
     """
     machine_id = validate_machine(machine_id)
 
@@ -96,6 +100,7 @@ def build_filters(
     return {
         "period": period,
         "machine_id": machine_id,
+        "folder_type": folder_type,
         "start_date": start_date.isoformat() if start_date else None,
         "end_date": end_date.isoformat() if end_date else None,
         "week": week,
@@ -115,7 +120,11 @@ def get_dashboard_summary(
     ),
     machine_id: str | None = Query(
         default=None,
-        description="All, AVI-S01, AVI-S02...",
+        description="All, AVI-S01, AVI-A01...",
+    ),
+    folder_type: FolderType | None = Query(
+        default=None,
+        description="LotRec | LotRec-1stScan (để trống để lấy cả 2)",
     ),
     start_date: date | None = Query(default=None, description="YYYY-MM-DD"),
     end_date: date | None = Query(default=None, description="YYYY-MM-DD"),
@@ -123,14 +132,12 @@ def get_dashboard_summary(
     month: str | None = Query(default=None, description="YYYY-MM"),
 ):
     """
-    Dashboard Summary.
-
-    Default: Today.
-    Data source: DuckDB + Parquet.
+    Dashboard Summary từ DuckDB + Parquet.
     """
     filters = build_filters(
         period,
         machine_id,
+        folder_type,
         start_date,
         end_date,
         week,
@@ -151,19 +158,19 @@ def get_dashboard_summary(
 def get_machine_summary(
     period: PeriodType = Query(default="daily"),
     machine_id: str | None = Query(default=None),
+    folder_type: FolderType | None = Query(default=None),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     week: str | None = Query(default=None),
     month: str | None = Query(default=None),
 ):
     """
-    Summary theo từng máy AVI.
-
-    Default: Today.
+    Summary theo từng máy AVI và từng loại thư mục (LotRec / LotRec-1stScan).
     """
     filters = build_filters(
         period,
         machine_id,
+        folder_type,
         start_date,
         end_date,
         week,
@@ -184,6 +191,7 @@ def get_machine_summary(
 def get_lot_list(
     period: PeriodType = Query(default="daily"),
     machine_id: str | None = Query(default=None),
+    folder_type: FolderType | None = Query(default=None),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     week: str | None = Query(default=None),
@@ -192,13 +200,12 @@ def get_lot_list(
     offset: int = Query(default=0, ge=0),
 ):
     """
-    Danh sách Lot AVI.
-
-    Supports: Daily, Weekly, Monthly, Custom, Machine filter, Pagination.
+    Danh sách Lot AVI hỗ trợ phân trang và lọc theo thư mục.
     """
     filters = build_filters(
         period,
         machine_id,
+        folder_type,
         start_date,
         end_date,
         week,
@@ -226,17 +233,20 @@ def get_lot_detail(
         default=None,
         description="Optional machine filter",
     ),
+    folder_type: FolderType | None = Query(
+        default=None,
+        description="Optional folder filter: LotRec | LotRec-1stScan",
+    ),
 ):
     """
-    Chi tiết Lot.
-
-    Includes: Machine Summary, First Pass, Rescan 1, Rescan 2...
-    Không áp dụng lọc ngày mặc định.
+    Chi tiết Lot: Bao gồm Performance Data, Reject Summary, Reject Break Down,
+    và các Pass (First Pass, Rescan 1...) từ cả LotRec và LotRec-1stScan.
     """
     machine_id = validate_machine(machine_id)
     result = FPYAVIService.get_lot_detail(
         lot_number=lot_number,
         machine_id=machine_id,
+        folder_type=folder_type,
     )
 
     if result is None:
@@ -257,19 +267,19 @@ def get_latest_lots(
     limit: int = Query(default=100, ge=1, le=1000),
     period: PeriodType = Query(default="daily"),
     machine_id: str | None = Query(default=None),
+    folder_type: FolderType | None = Query(default=None),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     week: str | None = Query(default=None),
     month: str | None = Query(default=None),
 ):
     """
-    Latest Lots within selected period.
-
-    Default: Today.
+    Danh sách các Lot mới nhất trong khoảng thời gian đã chọn.
     """
     filters = build_filters(
         period,
         machine_id,
+        folder_type,
         start_date,
         end_date,
         week,
@@ -290,17 +300,19 @@ def get_latest_lots(
 def get_total_records(
     period: PeriodType = Query(default="daily"),
     machine_id: str | None = Query(default=None),
+    folder_type: FolderType | None = Query(default=None),
     start_date: date | None = Query(default=None),
     end_date: date | None = Query(default=None),
     week: str | None = Query(default=None),
     month: str | None = Query(default=None),
 ):
     """
-    Total cached pass records within the selected period.
+    Tổng số bản ghi đã lưu cache trong khoảng thời gian đã chọn.
     """
     filters = build_filters(
         period,
         machine_id,
+        folder_type,
         start_date,
         end_date,
         week,
@@ -315,25 +327,29 @@ def get_total_records(
 
 
 # =====================================================
-# MANUAL SYNC
+# MANUAL SYNC (.LOT FILES: LotRec & LotRec-1stScan)
 # =====================================================
 
 @router.post("/sync")
 def sync_avi_files(
     machine_id: str | None = Query(
         default=None,
-        description="Leave empty to sync all AVI machines. Example: AVI-S01",
+        description="Để trống để đồng bộ tất cả máy AVI. Ví dụ: AVI-S01",
+    ),
+    folder_type: FolderType | None = Query(
+        default=None,
+        description="Để trống để đồng bộ cả LotRec và LotRec-1stScan",
     ),
 ):
     """
-    Incremental synchronization.
-
-    Share Folder -> Parser -> Parquet.
-    Only new or modified files are parsed.
-    Source files are never modified.
+    Đồng bộ dữ liệu file .lot từ Share Folder (LotRec & LotRec-1stScan) -> Parquet.
+    Chỉ đọc các file mới hoặc có thay đổi.
     """
     machine_id = validate_machine(machine_id)
-    result = FPYAVIService.sync_new_files(machine_id=machine_id)
+    result = FPYAVIService.sync_new_files(
+        machine_id=machine_id,
+        folder_type=folder_type,
+    )
 
     if result.get("status") == "already_running":
         raise HTTPException(
@@ -348,3 +364,32 @@ def sync_avi_files(
         )
 
     return result
+
+
+# =====================================================
+# LOTINFO-*.DAT API (ONLY IN LotRec)
+# =====================================================
+
+@router.get("/lot-info")
+def get_lot_info_dat(
+    machine_id: str | None = Query(
+        default=None,
+        description="Để trống để lấy tất cả máy, hoặc chọn máy cụ thể (VD: AVI-S01)",
+    ),
+    year_month: str | None = Query(
+        default=None,
+        pattern=r"^\d{6}$",
+        description="Lọc theo năm tháng YYYYMM (VD: 202612). Để trống để đọc tất cả file LotInfo.",
+    ),
+):
+    """
+    API đọc toàn bộ dữ liệu từ các file LotInfo-YYYYMM.dat trong thư mục LotRec.
+    """
+    machine_id = validate_machine(machine_id)
+    try:
+        return FPYAVIService.get_lot_info_data(
+            machine_id=machine_id,
+            year_month=year_month,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

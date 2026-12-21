@@ -1,304 +1,161 @@
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
-from app.config.data_storage.share_folder_config import (
-    SHARE_FOLDER_CONFIG
-)
+from app.config.data_storage.share_folder_config import SHARE_FOLDER_CONFIG
 
 
 class FPYAVIFileReader:
 
-    # =====================================================
-    # FILE FILTER
-    # =====================================================
+    LOT_FILENAME_REGEX = re.compile(
+        r"^.+?--\d+_\d{8}_\d{6}\.lot$",
+        re.IGNORECASE,
+    )
 
-    FILE_EXTENSION = ".lot"
-    FILE_NAME_PATTERN = "--446_"
+    LOTINFO_FILENAME_REGEX = re.compile(
+        r"^LotInfo-\d{6}\.dat$",
+        re.IGNORECASE,
+    )
 
     # =====================================================
     # GET MACHINE FOLDERS
     # =====================================================
 
     @staticmethod
-    def get_machine_folders(machine_id=None):
+    def get_machine_folders(machine_id=None, folder_type=None):
         """
-        Lấy danh sách thư mục AVI từ cấu hình.
-
-        Nếu machine_id được truyền:
-            Chỉ lấy thư mục của máy đó.
-
-        Nếu machine_id = None:
-            Lấy tất cả máy AVI.
+        Trả về danh sách tuple: (machine_id, folder_type, folder_path)
+        folder_type: 'LotRec' | 'LotRec-1stScan' | None (lấy cả 2)
         """
-
         if machine_id:
-
             if machine_id not in SHARE_FOLDER_CONFIG:
-                raise ValueError(
-                    f"Unknown AVI machine: {machine_id}"
-                )
+                raise ValueError(f"Unknown AVI machine: {machine_id}")
+            machines = {machine_id: SHARE_FOLDER_CONFIG[machine_id]}
+        else:
+            machines = SHARE_FOLDER_CONFIG
 
-            return {
-                machine_id: SHARE_FOLDER_CONFIG[machine_id]["path"]
-            }
+        targets = []
+        for m_id, folders in machines.items():
+            for f_type, f_path in folders.items():
+                if not f_path:
+                    continue
+                if folder_type and f_type != folder_type:
+                    continue
+                targets.append((m_id, f_type, f_path))
 
-        return {
-            machine: config["path"]
-            for machine, config in SHARE_FOLDER_CONFIG.items()
-        }
-
-    # =====================================================
-    # VALIDATE FILE NAME
-    # =====================================================
-
-    @staticmethod
-    def is_valid_file(file_name: str) -> bool:
-        """
-        Chỉ nhận file .lot có --446_ trong tên.
-        """
-
-        return (
-            file_name.lower().endswith(
-                FPYAVIFileReader.FILE_EXTENSION
-            )
-            and
-            FPYAVIFileReader.FILE_NAME_PATTERN
-            in file_name
-        )
+        return targets
 
     # =====================================================
-    # SCAN FILE METADATA
+    # VALIDATE FILE NAMES
     # =====================================================
 
     @staticmethod
-    def scan_files(machine_id=None):
-        """
-        Quét Share Folder và lấy metadata.
+    def is_valid_lot_file(file_name: str) -> bool:
+        return bool(FPYAVIFileReader.LOT_FILENAME_REGEX.match(file_name))
 
-        Không đọc nội dung file.
-        Không parse file.
-        Không thay đổi file nguồn.
-        """
+    @staticmethod
+    def is_valid_lotinfo_file(file_name: str) -> bool:
+        return bool(FPYAVIFileReader.LOTINFO_FILENAME_REGEX.match(file_name))
 
+    # =====================================================
+    # SCAN .LOT FILES (LotRec & LotRec-1stScan)
+    # =====================================================
+
+    @staticmethod
+    def scan_lot_files(machine_id=None, folder_type=None):
         results = []
+        targets = FPYAVIFileReader.get_machine_folders(machine_id, folder_type)
 
-        machine_folders = (
-            FPYAVIFileReader.get_machine_folders(
-                machine_id
-            )
-        )
-
-        for machine, folder_path in machine_folders.items():
-
+        for machine, f_type, folder_path in targets:
             folder = Path(folder_path)
-
             try:
-
                 if not folder.is_dir():
-
-                    print(
-                        f"AVI folder not found: {folder}"
-                    )
-
+                    print(f"AVI folder not found: {folder}")
                     continue
 
                 with os.scandir(folder) as entries:
-
                     for entry in entries:
-
                         try:
-
-                            if not entry.is_file(
-                                follow_symlinks=False
-                            ):
+                            if not entry.is_file(follow_symlinks=False):
+                                continue
+                            if not FPYAVIFileReader.is_valid_lot_file(entry.name):
                                 continue
 
-                            if not FPYAVIFileReader.is_valid_file(
-                                entry.name
-                            ):
-                                continue
-
-                            stat = entry.stat(
-                                follow_symlinks=False
-                            )
-
+                            stat = entry.stat(follow_symlinks=False)
                             results.append({
-
                                 "machine_id": machine,
-
+                                "folder_type": f_type,
                                 "file_name": entry.name,
-
                                 "file_path": entry.path,
-
                                 "file_size": stat.st_size,
-
-                                "file_modified_time":
-                                    datetime.fromtimestamp(
-                                        stat.st_mtime
-                                    ),
-
-                                "file_modified_timestamp":
-                                    stat.st_mtime
-
+                                "file_modified_time": datetime.fromtimestamp(stat.st_mtime),
+                                "file_modified_timestamp": stat.st_mtime,
                             })
-
                         except OSError as ex:
-
-                            print(
-                                f"Error reading metadata "
-                                f"{entry.path}: {ex}"
-                            )
-
+                            print(f"Error reading metadata {entry.path}: {ex}")
             except OSError as ex:
-
-                print(
-                    f"Error scanning AVI folder "
-                    f"{folder}: {ex}"
-                )
+                print(f"Error scanning AVI folder {folder}: {ex}")
 
         return results
 
+    @staticmethod
+    def get_changed_lot_files(file_index: dict, machine_id=None, folder_type=None):
+        scanned = FPYAVIFileReader.scan_lot_files(
+            machine_id=machine_id,
+            folder_type=folder_type,
+        )
+        changed = []
+        for f_info in scanned:
+            key = (f_info["machine_id"], f_info["folder_type"], f_info["file_name"])
+            prev = file_index.get(key)
+            if (
+                prev is None
+                or prev.get("file_size") != f_info["file_size"]
+                or prev.get("file_modified_timestamp") != f_info["file_modified_timestamp"]
+            ):
+                changed.append(f_info)
+        return changed
+
     # =====================================================
-    # DETECT NEW OR MODIFIED FILES
+    # SCAN LotInfo-YYYYMM.dat FILES (ONLY IN LotRec)
     # =====================================================
 
     @staticmethod
-    def get_changed_files(
-        file_index: dict,
-        machine_id=None
-    ):
-        """
-        So sánh metadata trên Share Folder
-        với file index đã lưu.
-
-        file_index có cấu trúc:
-
-        {
-            ("AVI-S01", "LOT001.lot"): {
-                "file_size": 1024,
-                "file_modified_timestamp": 1765000000.0
-            }
-        }
-
-        Trả về file mới hoặc file đã thay đổi.
-        """
-
-        scanned_files = (
-            FPYAVIFileReader.scan_files(
-                machine_id=machine_id
-            )
+    def scan_lotinfo_files(machine_id=None):
+        results = []
+        targets = FPYAVIFileReader.get_machine_folders(
+            machine_id=machine_id,
+            folder_type="LotRec",
         )
 
-        changed_files = []
+        for machine, f_type, folder_path in targets:
+            folder = Path(folder_path)
+            try:
+                if not folder.is_dir():
+                    continue
 
-        for file_info in scanned_files:
+                with os.scandir(folder) as entries:
+                    for entry in entries:
+                        try:
+                            if not entry.is_file(follow_symlinks=False):
+                                continue
+                            if not FPYAVIFileReader.is_valid_lotinfo_file(entry.name):
+                                continue
 
-            file_key = (
-                file_info["machine_id"],
-                file_info["file_name"]
-            )
+                            stat = entry.stat(follow_symlinks=False)
+                            results.append({
+                                "machine_id": machine,
+                                "folder_type": f_type,
+                                "file_name": entry.name,
+                                "file_path": entry.path,
+                                "file_size": stat.st_size,
+                                "file_modified_time": datetime.fromtimestamp(stat.st_mtime),
+                                "file_modified_timestamp": stat.st_mtime,
+                            })
+                        except OSError as ex:
+                            print(f"Error reading LotInfo metadata {entry.path}: {ex}")
+            except OSError as ex:
+                print(f"Error scanning LotInfo folder {folder}: {ex}")
 
-            previous = file_index.get(
-                file_key
-            )
-
-            # File chưa từng được xử lý
-            if previous is None:
-
-                changed_files.append(
-                    file_info
-                )
-
-                continue
-
-            # File thay đổi kích thước
-            if (
-                previous.get("file_size")
-                != file_info["file_size"]
-            ):
-
-                changed_files.append(
-                    file_info
-                )
-
-                continue
-
-            # File thay đổi thời gian sửa
-            if (
-                previous.get("file_modified_timestamp")
-                != file_info["file_modified_timestamp"]
-            ):
-
-                changed_files.append(
-                    file_info
-                )
-
-        return changed_files
-
-    # =====================================================
-    # GET FILE METADATA
-    # =====================================================
-
-    @staticmethod
-    def get_file_info(
-        machine_id: str,
-        file_name: str
-    ):
-        """
-        Lấy metadata của một file cụ thể.
-
-        Chỉ cho phép đọc file thuộc thư mục
-        máy AVI đã cấu hình.
-        """
-
-        machine_folders = (
-            FPYAVIFileReader.get_machine_folders(
-                machine_id
-            )
-        )
-
-        folder = Path(
-            machine_folders[machine_id]
-        )
-
-        # Không cho phép truyền đường dẫn tùy ý
-        if Path(file_name).name != file_name:
-            raise ValueError(
-                "Invalid file name"
-            )
-
-        if not FPYAVIFileReader.is_valid_file(
-            file_name
-        ):
-            return None
-
-        file_path = folder / file_name
-
-        if file_path.is_symlink():
-            return None
-
-        if not file_path.is_file():
-            return None
-
-        stat = file_path.stat()
-
-        return {
-
-            "machine_id": machine_id,
-
-            "file_name": file_name,
-
-            "file_path": str(file_path),
-
-            "file_size": stat.st_size,
-
-            "file_modified_time":
-                datetime.fromtimestamp(
-                    stat.st_mtime
-                ),
-
-            "file_modified_timestamp":
-                stat.st_mtime
-
-        }
+        return results

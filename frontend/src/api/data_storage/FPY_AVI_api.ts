@@ -1,17 +1,18 @@
 const API_BASE_URL = "http://127.0.0.1:8000";
 
 export type PeriodType = "daily" | "weekly" | "monthly" | "custom";
+export type FolderType = "LotRec" | "LotRec-1stScan";
 
 export interface FPYAVIQueryParams {
   period?: PeriodType;
   machine_id?: string;
+  folder_type?: FolderType;
   start_date?: string;
   end_date?: string;
   week?: string;
   month?: string;
 }
 
-// Hàm phụ gom query string gọn gàng
 function buildQueryString(params: Record<string, string | number | undefined>): string {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
@@ -27,12 +28,11 @@ function buildQueryString(params: Record<string, string | number | undefined>): 
 // 1. DASHBOARD SUMMARY
 // ======================
 
-export async function getDashboardSummary(
-  params: FPYAVIQueryParams = {}
-) {
+export async function getDashboardSummary(params: FPYAVIQueryParams = {}) {
   const query = buildQueryString({
     period: params.period || "daily",
     machine_id: params.machine_id,
+    folder_type: params.folder_type,
     start_date: params.start_date,
     end_date: params.end_date,
     week: params.week,
@@ -40,8 +40,6 @@ export async function getDashboardSummary(
   });
 
   const url = `${API_BASE_URL}/api/data-storage/fpy-avi/dashboard-summary${query}`;
-  console.log("DASHBOARD SUMMARY URL:", url);
-
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Failed to fetch dashboard summary: ${response.status}`);
@@ -53,12 +51,11 @@ export async function getDashboardSummary(
 // 2. MACHINE SUMMARY
 // ======================
 
-export async function getMachineSummary(
-  params: FPYAVIQueryParams = {}
-) {
+export async function getMachineSummary(params: FPYAVIQueryParams = {}) {
   const query = buildQueryString({
     period: params.period || "daily",
     machine_id: params.machine_id,
+    folder_type: params.folder_type,
     start_date: params.start_date,
     end_date: params.end_date,
     week: params.week,
@@ -66,8 +63,6 @@ export async function getMachineSummary(
   });
 
   const url = `${API_BASE_URL}/api/data-storage/fpy-avi/machine-summary${query}`;
-  console.log("MACHINE SUMMARY URL:", url);
-
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Failed to fetch machine summary: ${response.status}`);
@@ -85,17 +80,16 @@ export async function getLotList(
   const query = buildQueryString({
     period: params.period || "daily",
     machine_id: params.machine_id,
+    folder_type: params.folder_type,
     start_date: params.start_date,
     end_date: params.end_date,
     week: params.week,
     month: params.month,
-    limit: params.limit ?? 100,
+    limit: params.limit ?? 500,
     offset: params.offset ?? 0,
   });
 
   const url = `${API_BASE_URL}/api/data-storage/fpy-avi/lots${query}`;
-  console.log("LOT LIST URL:", url);
-
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Failed to fetch lot list: ${response.status}`);
@@ -109,15 +103,15 @@ export async function getLotList(
 
 export async function getLotDetail(
   lotNumber: string,
-  machineId?: string
+  machineId?: string,
+  folderType?: FolderType
 ) {
   const query = buildQueryString({
     machine_id: machineId,
+    folder_type: folderType,
   });
 
   const url = `${API_BASE_URL}/api/data-storage/fpy-avi/lot/${encodeURIComponent(lotNumber)}${query}`;
-  console.log("LOT DETAIL URL:", url);
-
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Failed to fetch lot detail: ${response.status}`);
@@ -136,6 +130,7 @@ export async function getLatestLots(
     limit: params.limit ?? 100,
     period: params.period || "daily",
     machine_id: params.machine_id,
+    folder_type: params.folder_type,
     start_date: params.start_date,
     end_date: params.end_date,
     week: params.week,
@@ -143,8 +138,6 @@ export async function getLatestLots(
   });
 
   const url = `${API_BASE_URL}/api/data-storage/fpy-avi/latest-lots${query}`;
-  console.log("LATEST LOTS URL:", url);
-
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Failed to fetch latest lots: ${response.status}`);
@@ -156,12 +149,11 @@ export async function getLatestLots(
 // 6. TOTAL RECORDS
 // ======================
 
-export async function getTotalRecords(
-  params: FPYAVIQueryParams = {}
-) {
+export async function getTotalRecords(params: FPYAVIQueryParams = {}) {
   const query = buildQueryString({
     period: params.period || "daily",
     machine_id: params.machine_id,
+    folder_type: params.folder_type,
     start_date: params.start_date,
     end_date: params.end_date,
     week: params.week,
@@ -169,8 +161,6 @@ export async function getTotalRecords(
   });
 
   const url = `${API_BASE_URL}/api/data-storage/fpy-avi/total-records${query}`;
-  console.log("TOTAL RECORDS URL:", url);
-
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Failed to fetch total records: ${response.status}`);
@@ -182,20 +172,37 @@ export async function getTotalRecords(
 // 7. MANUAL SYNC (POST)
 // ======================
 
-export async function syncAviFiles(machineId?: string) {
+export async function syncAviFiles(machineId?: string, folderType?: FolderType) {
   const query = buildQueryString({
     machine_id: machineId,
+    folder_type: folderType,
   });
 
   const url = `${API_BASE_URL}/api/data-storage/fpy-avi/sync${query}`;
-  console.log("SYNC AVI URL:", url);
-
   const response = await fetch(url, {
     method: "POST",
   });
 
   if (!response.ok) {
     throw new Error(`Failed to sync AVI files: ${response.status}`);
+  }
+  return await response.json();
+}
+
+// ======================
+// 8. LOTINFO-*.DAT (GET)
+// ======================
+
+export async function getLotInfoDat(machineId?: string, yearMonth?: string) {
+  const query = buildQueryString({
+    machine_id: machineId,
+    year_month: yearMonth,
+  });
+
+  const url = `${API_BASE_URL}/api/data-storage/fpy-avi/lot-info${query}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch lot info data: ${response.status}`);
   }
   return await response.json();
 }
