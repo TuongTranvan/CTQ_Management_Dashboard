@@ -1,21 +1,54 @@
 # main.py
+import asyncio
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database.connection import conn
 from app.database.register_tables import init_duckdb_views
-from app.api.ctq_monaco.upload import router as upload_router
-from app.api.ctq_monaco.out_spec import router as out_spec_router
-from app.api.ctq_monaco.cpk import router as cpk_router
-# from app.database.data_storage.register_data_storage import (
-#     init_data_storage_tables
-# )
+from app.api.upload import router as upload_router
+from app.api.out_spec import router as out_spec_router
+from app.api.cpk import router as cpk_router
 from app.api.data_storage.FPY_AVI_api import (
     router as fpy_avi_router
 )
 
+PARQUET_FILES = [
+    "data/reflow_ctq.parquet",
+    "data/deflux_ctq.parquet",
+]
+CHECK_INTERVAL_SECONDS = 30  # Kiểm tra file Parquet mới mỗi 30 giây
 
+
+def _get_parquets_signature() -> tuple:
+    """Lấy thời gian sửa (mtime) và dung lượng của 2 file parquet."""
+    sig = []
+    for path in PARQUET_FILES:
+        if os.path.exists(path):
+            st = os.stat(path)
+            sig.append((path, st.st_mtime, st.st_size))
+        else:
+            sig.append((path, 0, 0))
+    return tuple(sig)
+
+
+async def auto_refresh_duckdb_loop():
+    """Chạy ngầm theo chu kỳ: chỉ gọi init_duckdb_views() khi có dữ liệu Parquet mới."""
+    last_sig = _get_parquets_signature()
+    while True:
+        await asyncio.sleep(CHECK_INTERVAL_SECONDS)
+        try:
+            current_sig = _get_parquets_signature()
+            if current_sig != last_sig:
+                print("[Auto-Refresh] Phát hiện dữ liệu Parquet mới -> Đang làm mới DuckDB...")
+                await asyncio.to_thread(init_duckdb_views)
+                last_sig = current_sig
+                print("[Auto-Refresh] Làm mới DuckDB hoàn tất!")
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            print(f"[Auto-Refresh] Lỗi khi làm mới DuckDB: {e}")
 
 
 @asynccontextmanager

@@ -122,17 +122,32 @@ export default function DashboardPage() {
         </div>
       </header>
 
-      <main className="flex-1 p-6 lg:p-8 pt-2 space-y-6 max-w-[1600px] w-full mx-auto">
-        <SummaryCards periodType={periodType} periodValue={periodValue} />
+        <main className="flex-1 p-6 lg:p-8 pt-2 space-y-6 max-w-[1600px] w-full mx-auto">
+          <SummaryCards
+            periodType={periodType}
+            periodValue={periodValue}
+          />
 
-        <UploadRate periodType={periodType} periodValue={periodValue} />
+          <UploadRate
+            periodType={periodType}
+            periodValue={periodValue}
+          />
 
-        <OutSpecRate />
+          <OutSpecRate
+            periodType={periodType}
+            periodValue={periodValue}
+          />
 
-        <Cpk />
+          <OutSpecTable
+            periodType={periodType}
+            periodValue={periodValue}
+          />
 
-        <OutSpecTable />
-      </main>
+          <Cpk 
+            periodType={periodType}
+            periodValue={periodValue}
+          />
+        </main>
     </div>
   );
 }

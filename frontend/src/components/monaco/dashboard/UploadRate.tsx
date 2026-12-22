@@ -162,8 +162,17 @@ export default function UploadRateSection({
                     <div className="min-w-0">
                         <p className="text-xs font-semibold text-[#a3aed0]">Reflow upload rate</p>
                         <div className="flex items-center space-x-2 mt-0.5">
-                            <h4 className="text-lg sm:text-xl font-black text-[#1b2559]">{reflowData?.summary.uploaded.toLocaleString()}/{reflowData?.summary.total.toLocaleString()} strips</h4>
-                        </div>
+                            <h4 className="text-lg sm:text-xl font-black text-[#1b2559]">
+                                {(reflowData?.summary.uploaded ?? 0).toLocaleString()}/
+                                {(reflowData?.summary.total ?? 0).toLocaleString()} strips
+                            </h4>
+
+                            {reflowData?.summary?.rate !== undefined && (
+                                <span className="text-xs font-semibold text-[#a3aed0]">
+                                ({reflowData.summary.rate}%)
+                                </span>
+                            )}
+                            </div>
                     </div>
                     {/* nút all reflow */}
                     <div className="flex items-center space-x-3">
@@ -292,8 +301,17 @@ export default function UploadRateSection({
                     <div className="min-w-0">
                         <p className="text-xs font-semibold text-[#a3aed0]">Deflux upload rate</p>
                         <div className="flex items-center space-x-2 mt-0.5">
-                            <h4 className="text-lg sm:text-xl font-black text-[#1b2559]">{defluxData?.summary.uploaded.toLocaleString()}/{defluxData?.summary.total.toLocaleString()} strips</h4>
-                        </div>
+                            <h4 className="text-lg sm:text-xl font-black text-[#1b2559]">
+                                {(defluxData?.summary.uploaded ?? 0).toLocaleString()}/
+                                {(defluxData?.summary.total ?? 0).toLocaleString()} strips
+                            </h4>
+
+                            {defluxData?.summary?.rate !== undefined && (
+                                <span className="text-xs font-semibold text-[#a3aed0]">
+                                ({defluxData.summary.rate}%)
+                                </span>
+                            )}
+                            </div>
                     </div>
                     <div className="flex items-center space-x-3">
                         <select

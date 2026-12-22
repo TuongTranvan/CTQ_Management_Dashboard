@@ -13,7 +13,10 @@ export interface FPYAVIQueryParams {
   month?: string;
 }
 
-function buildQueryString(params: Record<string, string | number | undefined>): string {
+// Hàm phụ gom query string gọn gàng
+function buildQueryString(
+  params: Record<string, string | number | undefined>
+): string {
   const query = new URLSearchParams();
   Object.entries(params).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
@@ -111,7 +114,9 @@ export async function getLotDetail(
     folder_type: folderType,
   });
 
-  const url = `${API_BASE_URL}/api/data-storage/fpy-avi/lot/${encodeURIComponent(lotNumber)}${query}`;
+  const url = `${API_BASE_URL}/api/data-storage/fpy-avi/lot/${encodeURIComponent(
+    lotNumber
+  )}${query}`;
   const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`Failed to fetch lot detail: ${response.status}`);
@@ -169,10 +174,13 @@ export async function getTotalRecords(params: FPYAVIQueryParams = {}) {
 }
 
 // ======================
-// 7. MANUAL SYNC (POST)
+// 7. MANUAL / AUTO SYNC (POST)
 // ======================
 
-export async function syncAviFiles(machineId?: string, folderType?: FolderType) {
+export async function syncAviFiles(
+  machineId?: string,
+  folderType?: FolderType
+) {
   const query = buildQueryString({
     machine_id: machineId,
     folder_type: folderType,
@@ -182,6 +190,11 @@ export async function syncAviFiles(machineId?: string, folderType?: FolderType) 
   const response = await fetch(url, {
     method: "POST",
   });
+
+  // Tránh ném lỗi đỏ trên console nếu tiến trình sync trước đó đang chạy (409 Conflict)
+  if (response.status === 409) {
+    return { status: "busy", imported_files: 0 };
+  }
 
   if (!response.ok) {
     throw new Error(`Failed to sync AVI files: ${response.status}`);
