@@ -1,6 +1,6 @@
 // frontend/src/api/monaco/dashboard/cpkApi.ts
 
-const API_BASE_URL = "http://10.201.205.128:8000";
+const API_BASE_URL = "";
 
 export interface CpkPoint {
   period: string;

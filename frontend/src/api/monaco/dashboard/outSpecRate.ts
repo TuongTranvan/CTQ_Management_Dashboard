@@ -1,7 +1,7 @@
 // ======================
 // OUT SPEC RATE
 // ======================
-const API_BASE_URL = "http://10.201.205.128:8000";
+const API_BASE_URL = "";
 
 export interface OutSpecRateResponse {
   process: string;

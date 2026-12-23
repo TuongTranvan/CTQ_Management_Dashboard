@@ -60,10 +60,6 @@ export default function OutSpecTable({
     process,
   ]);
 
-  useEffect(() => {
-    setScope("All");
-  }, [process]);
-
   const rows = useMemo(() => {
     let result: OutSpecItem[] = data?.items ?? [];
 
@@ -151,13 +147,15 @@ export default function OutSpecTable({
 
           <select
             value={process}
-            onChange={(e) =>
-              setProcess(
+            onChange={(e) => {
+              const newProcess =
                 e.target.value as
                   | "reflow"
-                  | "deflux"
-              )
-            }
+                  | "deflux";
+
+              setScope("All");
+              setProcess(newProcess);
+            }}
             className="
               px-3
               py-1.5

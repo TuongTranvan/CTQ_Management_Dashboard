@@ -7,11 +7,28 @@ import OutSpecRate from "../components/monaco/dashboard/OutSpecRate";
 import Cpk from "../components/monaco/dashboard/Cpk";
 import OutSpecTable from "../components/monaco/dashboard/OutSpecTable";
 
+const getCurrentMonth = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+};
+
+const getCurrentISOWeek = () => {
+  const now = new Date();
+  const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil(((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
+  return `${date.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
+};
+
 export default function DashboardPage() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const [periodType, setPeriodType] = useState<"month" | "week">("month");
-  const [periodValue, setPeriodValue] = useState("2026-11");
+  const [periodValue, setPeriodValue] = useState(() => getCurrentMonth());
 
   const [loading, setLoading] = useState(true);
 
@@ -98,9 +115,9 @@ export default function DashboardPage() {
                 setPeriodType(type);
 
                 if (type === "month") {
-                  setPeriodValue("2026-11");
+                  setPeriodValue(getCurrentMonth());
                 } else {
-                  setPeriodValue("2026-W45");
+                  setPeriodValue(getCurrentISOWeek());
                 }
               }}
               className="min-w-[110px] px-4 pr-8 py-2 rounded-xl border bg-white"
@@ -143,12 +160,12 @@ export default function DashboardPage() {
             periodValue={periodValue}
           />
 
-          <Cpk 
+          <OutSpecTable
             periodType={periodType}
             periodValue={periodValue}
           />
 
-          <OutSpecTable
+          <Cpk 
             periodType={periodType}
             periodValue={periodValue}
           />

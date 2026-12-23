@@ -5,7 +5,7 @@ import pandas as pd
 
 from pathlib import Path
 from io import StringIO
-from datetime import datetime
+from datetime import datetime, timedelta
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 
@@ -36,12 +36,6 @@ TARGET_FOLDERS = [
     "/CTQ_FAIL_OUTTIME_NULL",
     "/CTQ_FAIL_SPEC",
 ]
-
-START_DATE = datetime(
-    2026,
-    8,
-    1
-).date()
 
 SAVE_EVERY = 100
 
@@ -142,7 +136,6 @@ def atomic_write_parquet(df, parquet_path):
 def parse_filename(filename):
 
     try:
-
         parts = filename.split("_")
 
         if len(parts) < 6:
@@ -152,40 +145,35 @@ def parse_filename(filename):
 
         if not (
             process.startswith("Reflow")
-            or
-            process.startswith("Deflux")
+            or process.startswith("Deflux")
         ):
             return None
-        
 
-        # fail file
+        # FAIL FILE
+        if parts[4].upper() == "FAIL":
 
-        if (
-            len(parts) >= 7
-            and
-            parts[4].upper() == "FAIL"
-        ):
+            timestamp = parts[-2]
+            asset_no = parts[-1].removesuffix(".csv")
 
-            return {
-                "process": process,
-                "timestamp": parts[5],
-                "asset_no": (
-                    parts[6]
-                    .replace(".csv", "")
-                )
-            }
+        # NORMAL FILE
+        else:
+
+            timestamp = parts[4]
+            asset_no = parts[5].removesuffix(".csv")
+
+        # Validate timestamp
+        datetime.strptime(
+            timestamp,
+            "%Y%m%d%H%M%S"
+        )
 
         return {
             "process": process,
-            "timestamp": parts[4],
-            "asset_no": (
-                parts[5]
-                .replace(".csv", "")
-            )
+            "timestamp": timestamp,
+            "asset_no": asset_no
         }
 
     except Exception:
-
         return None
 
 
@@ -353,6 +341,10 @@ def build_panel_history():
 
     print("\nSCAN FTP")
 
+    start_date = (
+        datetime.now() - timedelta(days=7)
+    ).date()
+
     for folder in TARGET_FOLDERS:
 
         try:
@@ -385,7 +377,7 @@ def build_panel_history():
 
                     continue
 
-                if file_date < START_DATE:
+                if file_date < start_date:
                     continue
 
                 if process.startswith(
