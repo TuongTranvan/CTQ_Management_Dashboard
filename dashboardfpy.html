@@ -1,0 +1,830 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Theo dõi Yield theo Lot &amp; Máy — SPC Shipper</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d338c9dbe2aaaab7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'info': '#0369A1',
+        'on-info': '#FFFFFF',
+        'info-container': '#E0F2FE',
+        'on-info-container': '#0C4A6E',
+        'terminal-bg': '#0F172A',
+        'terminal-surface': '#1E293B',
+        'terminal-fg': '#E2E8F0',
+        'terminal-muted': '#94A3B8',
+        'terminal-success': '#4ADE80',
+        'terminal-warning': '#FBBF24',
+        'terminal-error': '#F87171',
+        'light-primary': '#00652C',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#15803D',
+        'light-on-primary-container': '#D3FFD5',
+        'light-secondary': '#4E45D5',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E3DFFF',
+        'light-on-secondary-container': '#1F00A4',
+        'light-tertiary': '#97344A',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#FFD9DD',
+        'light-on-tertiary-container': '#630A25',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F6FBF2',
+        'light-on-background': '#181D17',
+        'light-surface': '#F6FBF2',
+        'light-surface-dim': '#D6DCD3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F0F5EC',
+        'light-surface-container': '#EAEFE6',
+        'light-surface-container-high': '#E4EAE1',
+        'light-surface-container-highest': '#DFE4DB',
+        'light-on-surface': '#181D17',
+        'light-surface-variant': '#DAE6D7',
+        'light-on-surface-variant': '#3F493F',
+        'light-outline': '#6F7A6E',
+        'light-outline-variant': '#BECABC',
+        'light-inverse-surface': '#2C322C',
+        'light-inverse-on-surface': '#EDF2E9',
+        'light-inverse-primary': '#79DB8D',
+        'dark-primary': '#79DB8D',
+        'dark-on-primary': '#003916',
+        'dark-primary-container': '#15803D',
+        'dark-on-primary-container': '#D3FFD5',
+        'dark-secondary': '#C3C0FF',
+        'dark-on-secondary': '#1F00A4',
+        'dark-secondary-container': '#3A2DC2',
+        'dark-on-secondary-container': '#B4B0FF',
+        'dark-tertiary': '#FFB2BD',
+        'dark-on-tertiary': '#630A25',
+        'dark-tertiary-container': '#B64C62',
+        'dark-on-tertiary-container': '#FFF1F1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0F1510',
+        'dark-on-background': '#DFE4DB',
+        'dark-surface': '#0F1510',
+        'dark-surface-dim': '#0F1510',
+        'dark-surface-bright': '#353B34',
+        'dark-surface-container-lowest': '#0A0F0A',
+        'dark-surface-container-low': '#181D17',
+        'dark-surface-container': '#1B211B',
+        'dark-surface-container-high': '#262B26',
+        'dark-surface-container-highest': '#313630',
+        'dark-on-surface': '#DFE4DB',
+        'dark-surface-variant': '#3F493F',
+        'dark-on-surface-variant': '#BECABC',
+        'dark-outline': '#889487',
+        'dark-outline-variant': '#3F493F',
+        'dark-inverse-surface': '#DFE4DB',
+        'dark-inverse-on-surface': '#2C322C',
+        'dark-inverse-primary': '#006D30',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '24px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Red Hat Display"', 'sans-serif'],
+        'headline': ['"Red Hat Display"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.25px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@400;500;600;700&amp;family=Red+Hat+Display:wght@600;700&amp;family=Source+Code+Pro:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+
+  <div class="min-h-[1024px] flex flex-col bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="bg-light-surface-container-lowest border-b border-light-outline-variant px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md sticky top-0 z-20">
+      <div class="flex items-center gap-gutter-md">
+        <div class="w-10 h-10 rounded-md bg-light-primary flex items-center justify-center text-light-on-primary shrink-0">
+          <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">analytics</span>
+        </div>
+        <div class="flex flex-col">
+          <h1 class="font-headline text-headline-md text-light-on-surface tracking-tight" data-design-text-token="headline-md">
+            THEO DÕI YIELD THEO LOT &amp; MÁY
+          </h1>
+          <p class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+            Giám sát tỷ lệ Pass / Fail theo từng Lot sản xuất trên dây chuyền SMT
+          </p>
+        </div>
+      </div>
+
+      <!-- Global Filters & Actions -->
+      <div class="flex flex-wrap items-center gap-gutter-sm">
+        <label class="flex items-center gap-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">schedule</span>
+          <select id="shift-select" aria-label="Chọn ca làm việc" class="bg-transparent border-0 p-0 pr-gutter-lg font-label text-label-lg text-light-on-surface focus:ring-0">
+            <option value="today">Hôm nay (24h)</option>
+            <option value="shift1">Ca 1 (06:00 - 14:00)</option>
+            <option value="shift2">Ca 2 (14:00 - 22:00)</option>
+          </select>
+        </label>
+
+        <label class="flex items-center gap-gutter-xs bg-light-surface-container-low border border-light-outline-variant rounded px-gutter-sm py-gutter-xs">
+          <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">precision_manufacturing</span>
+          <select id="stage-select" aria-label="Chọn công đoạn" class="bg-transparent border-0 p-0 pr-gutter-lg font-label text-label-lg text-light-on-surface focus:ring-0">
+            <option value="all">Tất cả công đoạn</option>
+            <option value="SPI">Công đoạn SPI</option>
+            <option value="AOI">Công đoạn AOI</option>
+            <option value="REFLOW">Công đoạn REFLOW</option>
+          </select>
+        </label>
+
+        <button id="btn-refresh" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">refresh</span>
+          <span data-design-text-token="label-lg">Làm mới dữ liệu</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-gutter-lg max-w-[1440px] w-full mx-auto flex flex-col gap-gutter-lg">
+
+      <!-- KPI Summary Strip -->
+      <section aria-label="Chỉ số tổng quan Yield" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-gutter-md items-stretch">
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Yield trung bình</span>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Đạt mục tiêu</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span id="kpi-avg-yield" class="font-headline text-display-lg text-light-primary tabular-nums" data-design-text-token="display-lg">98.42%</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Ngưỡng: 98.0%</span>
+          </div>
+        </article>
+
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Tổng sản lượng Pass</span>
+            <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">check_circle</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span id="kpi-total-pass" class="font-headline text-display-lg text-light-on-surface tabular-nums" data-design-text-token="display-lg">48,290</span>
+            <span id="kpi-total-inspected" class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">/ 49,065 pcs</span>
+          </div>
+        </article>
+
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Số Lot theo dõi</span>
+            <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">inventory_2</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span id="kpi-lot-count" class="font-headline text-display-lg text-light-on-surface tabular-nums" data-design-text-token="display-lg">10</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">trên 6 máy SMT</span>
+          </div>
+        </article>
+
+        <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-label text-label-lg text-light-on-surface-variant" data-design-text-token="label-lg">Lot cảnh báo / Lỗi</span>
+            <span class="px-gutter-sm py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Cần kiểm tra</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span id="kpi-alert-lots" class="font-headline text-display-lg text-warning tabular-nums" data-design-text-token="display-lg">2</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Yield dưới 98.0%</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Machine Yield Cards Grid -->
+      <section aria-label="Yield theo từng máy" class="flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+              Yield hiện tại theo Máy
+            </h2>
+            <span id="selected-machine-pill" class="hidden px-gutter-sm py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-sm" data-design-text-token="label-sm">
+              Đang lọc: S1SPI-A01
+            </span>
+          </div>
+          <button id="btn-clear-machine" type="button" class="hidden inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface font-label text-label-sm hover:bg-light-surface-container">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+            <span data-design-text-token="label-sm">Xem tất cả máy</span>
+          </button>
+        </div>
+
+        <div id="machine-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- Populated by inline script -->
+        </div>
+      </section>
+
+      <!-- Lot Yield Timeline Line Chart -->
+      <section aria-label="Biểu đồ đường Yield theo thời gian Lot lên máy" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+              Biểu đồ đường Yield theo thời gian Lot lên máy
+            </h2>
+            <p id="chart-subtitle" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Theo dõi thời điểm từng Lot lên máy và tỷ lệ Yield (%) so với ngưỡng mục tiêu 98.0%
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-md">
+            <div class="inline-flex items-center gap-gutter-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-light-primary" aria-hidden="true"></span>
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Đạt (≥98%)</span>
+            </div>
+            <div class="inline-flex items-center gap-gutter-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-warning" aria-hidden="true"></span>
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Cảnh báo (96.5–98%)</span>
+            </div>
+            <div class="inline-flex items-center gap-gutter-xs">
+              <span class="w-2.5 h-2.5 rounded-full bg-light-error" aria-hidden="true"></span>
+              <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Thấp (&lt;96.5%)</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="yield-line-chart-container" class="w-full overflow-x-auto">
+          <!-- SVG Line Chart rendered by inline script -->
+        </div>
+      </section>
+
+      <!-- Lot Yield Breakdown Table + Selected Lot Detail -->
+      <section class="bg-light-surface-container-lowest border border-light-outline-variant rounded-md overflow-hidden flex flex-col">
+        <!-- Table Toolbar -->
+        <div class="px-gutter-lg py-gutter-md bg-light-surface-container-low border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-md text-light-on-surface" data-design-text-token="headline-md">
+              Chi tiết Yield từng Lot theo Máy
+            </h2>
+            <p id="table-subtitle" class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+              Nhấp vào một dòng Lot để xem phân tích lỗi chi tiết
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- Search Lot -->
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined text-title-md text-light-on-surface-variant absolute left-3 pointer-events-none">search</span>
+              <input id="lot-search" type="search" placeholder="Tìm mã Lot hoặc Model..." class="w-64 rounded border border-light-outline-variant bg-light-surface-container-lowest pl-10 pr-gutter-md py-gutter-xs font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary focus:outline-none">
+            </div>
+
+            <!-- Yield Status Filter Tabs -->
+            <div id="yield-filter-tabs" role="tablist" aria-label="Lọc theo trạng thái Yield" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded bg-light-surface-container border border-light-outline-variant">
+              <button role="tab" data-yield-filter="all" aria-selected="true" class="px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm border border-light-outline-variant">
+                <span data-design-text-token="label-sm">Tất cả</span>
+              </button>
+              <button role="tab" data-yield-filter="pass" aria-selected="false" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm">
+                <span data-design-text-token="label-sm">Đạt (≥98%)</span>
+              </button>
+              <button role="tab" data-yield-filter="warn" aria-selected="false" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm">
+                <span data-design-text-token="label-sm">Cảnh báo</span>
+              </button>
+              <button role="tab" data-yield-filter="fail" aria-selected="false" class="px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm">
+                <span data-design-text-token="label-sm">Thấp (&lt;96.5%)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Mã Lot</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Máy / Công đoạn</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Model sản phẩm</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider text-right">Tổng KT</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider text-right">Pass</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider text-right">Fail (NG)</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider w-48">Tỷ lệ Yield (%)</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider">Trạng thái</th>
+                <th class="px-gutter-md py-gutter-sm font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider text-right">Cập nhật</th>
+              </tr>
+            </thead>
+            <tbody id="lot-table-body" class="divide-y divide-light-outline-variant">
+              <!-- Populated by inline script -->
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Selected Lot Defect Breakdown Footer -->
+        <div id="lot-defect-panel" class="px-gutter-lg py-gutter-md bg-light-surface-container-low border-t border-light-outline-variant flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-light-secondary" aria-hidden="true">bug_report</span>
+            <span id="defect-lot-title" class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">
+              Phân tích lỗi Lot LOT-261210-001 (S1AOI-B02):
+            </span>
+          </div>
+          <div id="defect-chips" class="flex flex-wrap items-center gap-gutter-sm">
+            <!-- Populated by inline script -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const machines = [
+        { id: "S1SPI-A01", stage: "SPI", activeLot: "LOT-261210-002", pass: 8412, fail: 88, yieldPct: 98.96 },
+        { id: "S1SPI-A03", stage: "SPI", activeLot: "LOT-261209-018", pass: 6120, fail: 145, yieldPct: 97.69 },
+        { id: "S1AOI-B02", stage: "AOI", activeLot: "LOT-261210-001", pass: 11890, fail: 110, yieldPct: 99.08 },
+        { id: "S1REFLOW-01", stage: "REFLOW", activeLot: "LOT-261210-004", pass: 9450, fail: 42, yieldPct: 99.56 },
+        { id: "S2SPI-A04", stage: "SPI", activeLot: "LOT-261210-005", pass: 7180, fail: 190, yieldPct: 97.42 },
+        { id: "S2AOI-B05", stage: "AOI", activeLot: "LOT-261210-007", pass: 5238, fail: 200, yieldPct: 96.32 }
+      ];
+
+      const lots = [
+        {
+          lotId: "LOT-261210-001",
+          machineId: "S1AOI-B02",
+          stage: "AOI",
+          model: "NYMA07-Mainboard-v3",
+          total: 12000,
+          pass: 11890,
+          fail: 110,
+          yieldPct: 99.08,
+          updatedAt: "00:14:22",
+          defects: ["Solder Bridge: 48", "Insufficient: 34", "Tombstone: 18", "Missing: 10"]
+        },
+        {
+          lotId: "LOT-261210-002",
+          machineId: "S1SPI-A01",
+          stage: "SPI",
+          model: "NYMA07-Mainboard-v3",
+          total: 8500,
+          pass: 8412,
+          fail: 88,
+          yieldPct: 98.96,
+          updatedAt: "00:15:05",
+          defects: ["Excess Paste: 41", "Insufficient Volume: 32", "Offset X/Y: 15"]
+        },
+        {
+          lotId: "LOT-261210-004",
+          machineId: "S1REFLOW-01",
+          stage: "REFLOW",
+          model: "PWR-CTRL-920B",
+          total: 9492,
+          pass: 9450,
+          fail: 42,
+          yieldPct: 99.56,
+          updatedAt: "00:13:48",
+          defects: ["Zone 4 Temp Drift: 27", "Peak Time Out: 15"]
+        },
+        {
+          lotId: "LOT-261210-005",
+          machineId: "S2SPI-A04",
+          stage: "SPI",
+          model: "SENSOR-HUB-X2",
+          total: 7370,
+          pass: 7180,
+          fail: 190,
+          yieldPct: 97.42,
+          updatedAt: "00:12:10",
+          defects: ["Insufficient Volume: 102", "Stencil Smear: 58", "Height Low: 30"]
+        },
+        {
+          lotId: "LOT-261210-007",
+          machineId: "S2AOI-B05",
+          stage: "AOI",
+          model: "SENSOR-HUB-X2",
+          total: 5438,
+          pass: 5238,
+          fail: 200,
+          yieldPct: 96.32,
+          updatedAt: "00:11:30",
+          defects: ["Solder Bridge: 94", "Polarity Error: 52", "Lifted Lead: 54"]
+        },
+        {
+          lotId: "LOT-261209-018",
+          machineId: "S1SPI-A03",
+          stage: "SPI",
+          model: "DRV-MOD-440",
+          total: 6265,
+          pass: 6120,
+          fail: 145,
+          yieldPct: 97.69,
+          updatedAt: "23:45:19",
+          defects: ["Insufficient Volume: 81", "Offset Y: 44", "Area Low: 20"]
+        },
+        {
+          lotId: "LOT-261209-015",
+          machineId: "S1AOI-B02",
+          stage: "AOI",
+          model: "DRV-MOD-440",
+          total: 4800,
+          pass: 4742,
+          fail: 58,
+          yieldPct: 98.79,
+          updatedAt: "22:30:04",
+          defects: ["Solder Ball: 31", "Missing: 17", "Skew: 10"]
+        },
+        {
+          lotId: "LOT-261209-012",
+          machineId: "S1SPI-A01",
+          stage: "SPI",
+          model: "PWR-CTRL-920B",
+          total: 5200,
+          pass: 5136,
+          fail: 64,
+          yieldPct: 98.77,
+          updatedAt: "21:18:40",
+          defects: ["Excess Paste: 39", "Height High: 25"]
+        }
+      ];
+
+      let selectedMachineId = "all";
+      let selectedStage = "all";
+      let yieldFilter = "all";
+      let searchQuery = "";
+      let selectedLotId = "LOT-261210-001";
+
+      function getYieldTier(pct) {
+        if (pct >= 98.0) return { key: "pass", label: "ĐẠT", badge: "bg-light-primary-container text-light-on-primary-container", bar: "bg-light-primary", text: "text-light-primary" };
+        if (pct >= 96.5) return { key: "warn", label: "CẢNH BÁO", badge: "bg-warning-container text-on-warning-container", bar: "bg-warning", text: "text-warning" };
+        return { key: "fail", label: "THẤP", badge: "bg-light-error-container text-light-on-error-container", bar: "bg-light-error", text: "text-light-error" };
+      }
+
+      function renderMachineCards() {
+        const grid = document.getElementById("machine-cards-grid");
+        grid.innerHTML = "";
+
+        const visibleMachines = machines.filter(m => selectedStage === "all" || m.stage === selectedStage);
+
+        visibleMachines.forEach(m => {
+          const isSelected = selectedMachineId === m.id;
+          const tier = getYieldTier(m.yieldPct);
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = isSelected
+            ? "bg-light-surface-container-lowest border-2 border-light-primary rounded-md p-gutter-md text-left flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change"
+            : "bg-light-surface-container-lowest border border-light-outline-variant rounded-md p-gutter-md text-left hover:bg-light-surface-container-low flex flex-col justify-between gap-gutter-sm transition-colors duration-state-change ease-state-change";
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">${m.id}</span>
+              <span class="px-gutter-sm py-gutter-xs rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm" data-design-text-token="label-sm">${m.stage}</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-headline text-headline-lg ${tier.text} tabular-nums" data-design-text-token="headline-lg">${m.yieldPct.toFixed(2)}%</span>
+              <code class="font-mono text-mono-sm text-light-on-surface-variant truncate" data-design-text-token="mono-sm">${m.activeLot}</code>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="w-full h-1.5 rounded-full bg-light-surface-container-high overflow-hidden">
+                <div class="h-full ${tier.bar} rounded-full" style="width: ${m.yieldPct}%;"></div>
+              </div>
+              <div class="flex items-center justify-between font-body text-body-sm text-light-on-surface-variant tabular-nums">
+                <span>Pass: ${m.pass.toLocaleString("en-US")}</span>
+                <span>NG: ${m.fail}</span>
+              </div>
+            </div>
+          `;
+
+          card.addEventListener("click", () => {
+            selectedMachineId = (selectedMachineId === m.id) ? "all" : m.id;
+            updateMachineFilterUI();
+            renderMachineCards();
+            renderLotTable();
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      function updateMachineFilterUI() {
+        const pill = document.getElementById("selected-machine-pill");
+        const clearBtn = document.getElementById("btn-clear-machine");
+        if (selectedMachineId === "all") {
+          pill.classList.add("hidden");
+          clearBtn.classList.add("hidden");
+        } else {
+          pill.textContent = `Đang lọc: ${selectedMachineId}`;
+          pill.classList.remove("hidden");
+          clearBtn.classList.remove("hidden");
+          clearBtn.classList.add("inline-flex");
+        }
+      }
+
+      function renderLotTable() {
+        const tbody = document.getElementById("lot-table-body");
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = lots.filter(l => {
+          const matchMachine = selectedMachineId === "all" || l.machineId === selectedMachineId;
+          const matchStage = selectedStage === "all" || l.stage === selectedStage;
+          const tier = getYieldTier(l.yieldPct).key;
+          const matchYield = yieldFilter === "all" || tier === yieldFilter;
+          const matchSearch = !q || l.lotId.toLowerCase().includes(q) || l.model.toLowerCase().includes(q) || l.machineId.toLowerCase().includes(q);
+          return matchMachine && matchStage && matchYield && matchSearch;
+        });
+
+        tbody.innerHTML = "";
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="9" class="px-gutter-lg py-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">
+                Không có dữ liệu Lot phù hợp với bộ lọc hiện tại.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        filtered.forEach(l => {
+          const tier = getYieldTier(l.yieldPct);
+          const isSelected = l.lotId === selectedLotId;
+          const tr = document.createElement("tr");
+          tr.className = isSelected
+            ? "bg-light-surface-container-low cursor-pointer transition-colors duration-state-change ease-state-change"
+            : "hover:bg-light-surface-container-low cursor-pointer transition-colors duration-state-change ease-state-change";
+
+          tr.innerHTML = `
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface font-medium">${l.lotId}</td>
+            <td class="px-gutter-md py-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="font-title text-title-md text-light-on-surface">${l.machineId}</span>
+                <span class="px-gutter-xs py-0.5 rounded bg-light-surface-container text-light-on-surface-variant font-label text-label-sm">${l.stage}</span>
+              </div>
+            </td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface-variant">${l.model}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface text-right tabular-nums">${l.total.toLocaleString("en-US")}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-md text-light-primary font-medium text-right tabular-nums">${l.pass.toLocaleString("en-US")}</td>
+            <td class="px-gutter-md py-gutter-sm font-body text-body-md text-light-error font-medium text-right tabular-nums">${l.fail.toLocaleString("en-US")}</td>
+            <td class="px-gutter-md py-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <div class="flex-1 h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+                  <div class="h-full ${tier.bar} rounded-full" style="width: ${l.yieldPct}%;"></div>
+                </div>
+                <span class="font-label text-label-lg ${tier.text} tabular-nums w-16 text-right">${l.yieldPct.toFixed(2)}%</span>
+              </div>
+            </td>
+            <td class="px-gutter-md py-gutter-sm">
+              <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full font-label text-label-sm ${tier.badge}">${tier.label}</span>
+            </td>
+            <td class="px-gutter-md py-gutter-sm font-mono text-mono-sm text-light-on-surface-variant text-right tabular-nums">${l.updatedAt}</td>
+          `;
+
+          tr.addEventListener("click", () => {
+            selectedLotId = l.lotId;
+            renderLotTable();
+            renderDefectPanel(l);
+          });
+
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderDefectPanel(lot) {
+        const target = lot || lots.find(x => x.lotId === selectedLotId) || lots[0];
+        if (!target) return;
+
+        document.getElementById("defect-lot-title").textContent = `Phân tích lỗi Lot ${target.lotId} (${target.machineId}):`;
+        const chipsEl = document.getElementById("defect-chips");
+        chipsEl.innerHTML = "";
+        target.defects.forEach(d => {
+          const span = document.createElement("span");
+          span.className = "px-gutter-sm py-gutter-xs rounded bg-light-surface-container-lowest border border-light-outline-variant font-mono text-mono-sm text-light-on-surface tabular-nums";
+          span.textContent = d;
+          chipsEl.appendChild(span);
+        });
+      }
+
+      function renderLineChart() {
+        const container = document.getElementById("yield-line-chart-container");
+        const q = searchQuery.trim().toLowerCase();
+
+        const filtered = lots
+          .filter(l => {
+            const matchMachine = selectedMachineId === "all" || l.machineId === selectedMachineId;
+            const matchStage = selectedStage === "all" || l.stage === selectedStage;
+            const tier = getYieldTier(l.yieldPct).key;
+            const matchYield = yieldFilter === "all" || tier === yieldFilter;
+            const matchSearch = !q || l.lotId.toLowerCase().includes(q) || l.model.toLowerCase().includes(q) || l.machineId.toLowerCase().includes(q);
+            return matchMachine && matchStage && matchYield && matchSearch;
+          })
+          .slice()
+          .sort((a, b) => {
+            const ta = a.updatedAt.startsWith("00:") ? "24:" + a.updatedAt.slice(3) : a.updatedAt;
+            const tb = b.updatedAt.startsWith("00:") ? "24:" + b.updatedAt.slice(3) : b.updatedAt;
+            return ta.localeCompare(tb);
+          });
+
+        if (filtered.length === 0) {
+          container.innerHTML = `<p class="py-gutter-lg text-center font-body text-body-md text-light-on-surface-variant">Không có dữ liệu Lot để vẽ biểu đồ.</p>`;
+          return;
+        }
+
+        const width = 1120;
+        const height = 280;
+        const padLeft = 96;
+        const padRight = 96;
+        const padTop = 28;
+        const padBottom = 56;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+
+        const minY = 95;
+        const maxY = 100;
+        const yTicks = [95, 96, 97, 98, 99, 100];
+
+        const yPos = (val) => {
+          const clamped = Math.max(minY, Math.min(maxY, val));
+          return padTop + plotH - ((clamped - minY) / (maxY - minY)) * plotH;
+        };
+
+        const xPos = (idx) => {
+          if (filtered.length === 1) return padLeft + plotW / 2;
+          return padLeft + (idx / (filtered.length - 1)) * plotW;
+        };
+
+        let gridSvg = "";
+        yTicks.forEach(tick => {
+          const y = yPos(tick).toFixed(1);
+          const isTarget = tick === 98;
+          const strokeColor = isTarget ? "#4E45D5" : "#DAE6D7";
+          const dash = isTarget ? "6 4" : "3 3";
+          const labelColor = isTarget ? "#4E45D5" : "#3F493F";
+          const labelWeight = isTarget ? "600" : "400";
+          gridSvg += `
+            <line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="${strokeColor}" stroke-width="${isTarget ? 1.5 : 1}" stroke-dasharray="${dash}" />
+            <text x="${padLeft - 10}" y="${Number(y) + 4}" text-anchor="end" fill="${labelColor}" font-size="12" font-weight="${labelWeight}" font-family="Source Code Pro, monospace">${tick}%</text>
+          `;
+        });
+
+        const points = filtered.map((l, i) => ({
+          x: xPos(i),
+          y: yPos(l.yieldPct),
+          lot: l
+        }));
+
+        const polylinePts = points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+        const areaPts = `${points[0].x.toFixed(1)},${(padTop + plotH).toFixed(1)} ${polylinePts} ${points[points.length - 1].x.toFixed(1)},${(padTop + plotH).toFixed(1)}`;
+
+        let dotsSvg = "";
+        points.forEach(p => {
+          const l = p.lot;
+          const isSelected = l.lotId === selectedLotId;
+          let dotFill = "#00652C";
+          if (l.yieldPct < 96.5) dotFill = "#BA1A1A";
+          else if (l.yieldPct < 98.0) dotFill = "#B45309";
+
+          const shortLot = l.lotId.replace("LOT-", "");
+          const shortTime = l.updatedAt.slice(0, 5);
+
+          dotsSvg += `
+            <g class="cursor-pointer" data-chart-lot="${l.lotId}">
+              <line x1="${p.x.toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${(padTop + plotH).toFixed(1)}" stroke="#BECABC" stroke-width="1" stroke-dasharray="2 3" />
+              ${isSelected ? `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="10" fill="${dotFill}" fill-opacity="0.18" />` : ""}
+              <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${isSelected ? 6 : 5}" fill="${dotFill}" stroke="#FFFFFF" stroke-width="2" />
+              <text x="${p.x.toFixed(1)}" y="${(p.y - 12).toFixed(1)}" text-anchor="middle" fill="${dotFill}" font-size="12" font-weight="700" font-family="Source Code Pro, monospace">${l.yieldPct.toFixed(2)}%</text>
+              <text x="${p.x.toFixed(1)}" y="${(padTop + plotH + 18).toFixed(1)}" text-anchor="middle" fill="#181D17" font-size="11" font-weight="600" font-family="Source Code Pro, monospace">${shortTime}</text>
+              <text x="${p.x.toFixed(1)}" y="${(padTop + plotH + 34).toFixed(1)}" text-anchor="middle" fill="#3F493F" font-size="11" font-family="Commissioner, sans-serif">${shortLot} (${l.machineId})</text>
+            </g>
+          `;
+        });
+
+        container.innerHTML = `
+          <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto min-w-[760px]" role="img" aria-label="Biểu đồ đường tỷ lệ Yield của từng Lot theo thời gian lên máy">
+            <defs>
+              <linearGradient id="yieldAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00652C" stop-opacity="0.14" />
+                <stop offset="100%" stop-color="#00652C" stop-opacity="0.01" />
+              </linearGradient>
+            </defs>
+            ${gridSvg}
+            <polygon points="${areaPts}" fill="url(#yieldAreaGrad)" />
+            <polyline points="${polylinePts}" fill="none" stroke="#00652C" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            ${dotsSvg}
+          </svg>
+        `;
+
+        container.querySelectorAll("[data-chart-lot]").forEach(el => {
+          el.addEventListener("click", () => {
+            const lotId = el.getAttribute("data-chart-lot");
+            const found = lots.find(x => x.lotId === lotId);
+            if (found) {
+              selectedLotId = found.lotId;
+              renderLineChart();
+              renderLotTable();
+              renderDefectPanel(found);
+            }
+          });
+        });
+      }
+
+      document.getElementById("stage-select").addEventListener("change", (e) => {
+        selectedStage = e.target.value;
+        selectedMachineId = "all";
+        updateMachineFilterUI();
+        renderMachineCards();
+        renderLineChart();
+        renderLotTable();
+      });
+
+      document.getElementById("btn-clear-machine").addEventListener("click", () => {
+        selectedMachineId = "all";
+        updateMachineFilterUI();
+        renderMachineCards();
+        renderLineChart();
+        renderLotTable();
+      });
+
+      document.getElementById("lot-search").addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderLineChart();
+        renderLotTable();
+      });
+
+      const yieldTabButtons = document.querySelectorAll("#yield-filter-tabs [role='tab']");
+      yieldTabButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          yieldFilter = btn.dataset.yieldFilter;
+          yieldTabButtons.forEach(b => {
+            const active = b === btn;
+            b.setAttribute("aria-selected", String(active));
+            b.className = active
+              ? "px-gutter-sm py-gutter-xs rounded-sm bg-light-surface-container-lowest text-light-on-surface font-label text-label-sm border border-light-outline-variant"
+              : "px-gutter-sm py-gutter-xs rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm";
+          });
+          renderLineChart();
+          renderLotTable();
+        });
+      });
+
+      document.getElementById("btn-refresh").addEventListener("click", () => {
+        renderMachineCards();
+        renderLineChart();
+        renderLotTable();
+        renderDefectPanel();
+      });
+
+      renderMachineCards();
+      renderLineChart();
+      renderLotTable();
+      renderDefectPanel();
+    })();
+  </script>
+
+
+</body>
+
+</html>

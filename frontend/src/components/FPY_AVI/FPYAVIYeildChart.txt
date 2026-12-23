@@ -1,0 +1,291 @@
+import React, { useMemo, useState } from "react";
+import * as XLSX from "xlsx";
+import { PRODUCT_LINE_MACHINES } from "./FPYAVIFilters";
+
+interface FPYAVIYeildChartProps {
+  lots: any[];
+  selectedLotNumber: string;
+  onSelectLot: (lotNumber: string) => void;
+}
+
+interface ChartPoint {
+  x: number;
+  y: number;
+  yieldPct: number;
+  lotNumber: string;
+  machineId: string;
+  time: string;
+  dateLabel: string;
+  fullTime: string;
+  color: string;
+}
+
+// Bảng màu dịu mắt, hài hòa (Muted Modern Tones)
+const MACHINE_COLORS = [
+  "#10B981", // Emerald dịu
+  "#3B82F6", // Blue dịu
+  "#F59E0B", // Amber ấm
+  "#8B5CF6", // Violet nhạt
+  "#EC4899", // Rose dịu
+  "#06B6D4", // Cyan dịu
+  "#6366F1", // Indigo nhạt
+  "#84CC16", // Lime dịu
+];
+
+export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
+  lots,
+  selectedLotNumber,
+  onSelectLot,
+}) => {
+  const [selectedMachine, setSelectedMachine] = useState<string | null>(null);
+  const [hoveredPoint, setHoveredPoint] = useState<ChartPoint | null>(null);
+  const [hoveredMachine, setHoveredMachine] = useState<string | null>(null);
+
+  const width = 1120;
+  const height = 285;
+  const padLeft = 64;
+  const padRight = 84;
+  const padTop = 24;
+  const padBottom = 56;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+
+  // 1. Sắp xếp Lot theo thời gian tăng dần
+  const allSortedLots = useMemo(() => {
+    return [...(lots || [])].sort((a, b) =>
+      String(a.start_datetime || "").localeCompare(String(b.start_datetime || ""))
+    );
+  }, [lots]);
+
+  // 2. Gán màu cho từng máy
+  const { machines, machineColorMap } = useMemo(() => {
+    const uniqueMachines = Array.from(
+      new Set(allSortedLots.map((l) => String(l.machine_id || "Unknown")))
+    ).sort();
+
+    const colorMap: Record<string, string> = {};
+    uniqueMachines.forEach((m, idx) => {
+      colorMap[m] = MACHINE_COLORS[idx % MACHINE_COLORS.length];
+    });
+
+    return { machines: uniqueMachines, machineColorMap: colorMap };
+  }, [allSortedLots]);
+
+  // 3. Lọc theo máy đang chọn
+  const visibleLots = useMemo(() => {
+    if (!selectedMachine) return allSortedLots;
+    return allSortedLots.filter(
+      (l) => String(l.machine_id || "Unknown") === selectedMachine
+    );
+  }, [allSortedLots, selectedMachine]);
+
+  // 4. Tính trục Y gọn gàng (bước chia chẵn đẹp)
+  const { minY, maxY, yTicks } = useMemo(() => {
+    const maxVal = 100;
+    if (visibleLots.length === 0) {
+      return { minY: 75, maxY: 100, yTicks: [75, 80, 85, 90, 95, 100] };
+    }
+
+    const yields = visibleLots.map((l) =>
+      Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0)
+    );
+    const lowest = Math.min(...yields, 80);
+    const step = lowest >= 85 ? 5 : lowest >= 65 ? 5 : 10;
+    const computedMin = Math.max(0, Math.floor((lowest - 2) / step) * step);
+
+    const ticks: number[] = [];
+    for (let v = computedMin; v <= maxVal; v += step) {
+      ticks.push(v);
+    }
+    if (ticks[ticks.length - 1] < maxVal) ticks.push(maxVal);
+
+    return { minY: computedMin, maxY: maxVal, yTicks: ticks };
+  }, [visibleLots]);
+
+  const yPos = (val: number) => {
+    const clamped = Math.max(minY, Math.min(maxY, val));
+    const span = maxY - minY || 1;
+    return padTop + plotH - ((clamped - minY) / span) * plotH;
+  };
+
+  const xPos = (idx: number, total: number) => {
+    if (total <= 1) return padLeft + plotW / 2;
+    return padLeft + (idx / (total - 1)) * plotW;
+  };
+
+  // 5. Tạo điểm và tách đường theo từng máy
+  const { allPoints, machineLines } = useMemo(() => {
+    const total = visibleLots.length;
+    const pts: ChartPoint[] = visibleLots.map((l, i) => {
+      const yieldPct = Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0);
+      const rawTime = String(l.start_datetime || l.updated_at || "");
+      const timeStr =
+        rawTime.length >= 16 ? rawTime.slice(11, 16) : rawTime.slice(0, 5);
+      // Tách DD/MM từ YYYY-MM-DD
+      const dateLabel =
+        rawTime.length >= 10 ? `${rawTime.slice(8, 10)}/${rawTime.slice(5, 7)}` : "";
+      const fullTime = rawTime.replace("T", " ").slice(0, 16);
+      const machineId = String(l.machine_id || "Unknown");
+
+      return {
+        x: xPos(i, total),
+        y: yPos(yieldPct),
+        yieldPct,
+        lotNumber: String(l.lot_number || ""),
+        machineId,
+        time: timeStr,
+        dateLabel,
+        fullTime,
+        color: machineColorMap[machineId] || "#10B981",
+      };
+    });
+
+    const grouped: Record<string, ChartPoint[]> = {};
+    pts.forEach((p) => {
+      if (!grouped[p.machineId]) grouped[p.machineId] = [];
+      grouped[p.machineId].push(p);
+    });
+
+    const lines = Object.entries(grouped).map(([machineId, mPoints]) => ({
+      machineId,
+      color: machineColorMap[machineId] || "#10B981",
+      polylinePts: mPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" "),
+    }));
+
+    return { allPoints: pts, machineLines: lines };
+  }, [visibleLots, minY, maxY, machineColorMap]);
+
+  // 6. Xuất Excel toàn bộ các điểm (dots) đang hiển thị trên biểu đồ
+  const handleExportExcel = () => {
+    if (!visibleLots || visibleLots.length === 0) return;
+
+    const rows = visibleLots.map((l, idx) => {
+      const machineId = String(l.machine_id || "");
+      const lineName = PRODUCT_LINE_MACHINES.siplet.includes(machineId)
+        ? "Siplet"
+        : PRODUCT_LINE_MACHINES.monaco.includes(machineId)
+        ? "Monaco"
+        : "AVI";
+
+      const total = Number(l.total_units ?? 0);
+      const fail = Number(l.total_reject_units ?? 0);
+      const pass = Math.max(0, total - fail);
+      const yieldPct = Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0);
+      const startTime = String(l.start_datetime || "")
+        .replace("T", " ")
+        .slice(0, 19);
+      const endTime = String(l.end_datetime || "")
+        .replace("T", " ")
+        .slice(0, 19);
+
+      return {
+        STT: idx + 1,
+        "Mã Lot": l.lot_number || "",
+        "Máy AVI": machineId,
+        "Dòng sản phẩm": lineName,
+        "Nguồn dữ liệu": l.folder_type || "LotRec",
+        "Device (Jobspec)": l.jobspec || l.handler_pkg || "",
+        "Tổng kiểm tra": total,
+        Pass: pass,
+        "Fail (NG)": fail,
+        "Machine Yield (%)": Number(yieldPct.toFixed(2)),
+        "Trạng thái": yieldPct >= 80 ? "Đạt (>=80%)" : "Thấp (<80%)",
+        "Thời gian bắt đầu": startTime,
+        "Thời gian kết thúc": endTime,
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet["!cols"] = [
+      { wch: 6 },
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 16 },
+      { wch: 28 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 12 },
+      { wch: 18 },
+      { wch: 15 },
+      { wch: 20 },
+      { wch: 20 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Yield_Chart_Data");
+
+    const today = new Date().toISOString().slice(0, 10);
+    const machineSuffix = selectedMachine ? `_${selectedMachine}` : "";
+    XLSX.writeFile(workbook, `FPY_AVI_Yield${machineSuffix}_${today}.xlsx`);
+  };
+
+  // Giãn nhãn trục X tối đa ~10 mốc để luôn thoáng
+  const labelStep = Math.max(1, Math.ceil(allPoints.length / 10));
+  const targetVal = 80;
+  const targetY = yPos(targetVal);
+  const focusMachine = hoveredMachine || hoveredPoint?.machineId || selectedMachine;
+
+  return (
+    <section
+      aria-label="Biểu đồ đường Yield theo thời gian Lot lên máy"
+      className="bg-white border border-slate-200/80 rounded-lg p-5 flex flex-col gap-4"
+    >
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="text-base font-semibold text-slate-800">
+            Biểu đồ Yield theo thời gian Lot lên máy
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Di chuột vào điểm để xem chi tiết · Bấm vào tên máy để lọc riêng
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Thanh chọn máy gọn nhẹ */}
+          {machines.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedMachine(null)}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  selectedMachine === null
+                    ? "bg-slate-800 text-white"
+                    : "bg-slate-100 text-slate-500 hover:bg-slate-200/70"
+                }`}
+              >
+                Tất cả ({machines.length})
+              </button>
+
+              {machines.map((mId) => {
+                const isSelected = selectedMachine === mId;
+                const isDimmed = selectedMachine !== null && !isSelected;
+
+                return (
+                  <button
+                    key={mId}
+                    type="button"
+                    onClick={() => setSelectedMachine(isSelected ? null : mId)}
+                    onMouseEnter={() => !selectedMachine && setHoveredMachine(mId)}
+                    onMouseLeave={() => setHoveredMachine(null)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer border ${
+                      isSelected
+                        ? "bg-slate-50 border-slate-300 text-slate-800"
+                        : "bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50"
+                    } ${isDimmed ? "opacity-40" : "opacity-100"}`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: machineColorMap[mId] }}
+                    />
+                    <span>{mId}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Nút Xuất Excel dữ liệu từng dot trên biểu đồ */}
+          <button
+            type="button"

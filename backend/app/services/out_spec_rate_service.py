@@ -13,6 +13,28 @@ from app.repository.out_spec_rate_repository import OutSpecRateRepository
 class OutSpecRateService:
 
     @staticmethod
+    def get_fail_rows(fail_table: str, where_clause: str, x_field: str):
+        query = f"""
+            SELECT DISTINCT
+                Panel_SN,
+                machine_name,
+                line,
+                station,
+                {x_field} AS period,
+                'FAIL' AS dummy_result
+            FROM {fail_table}
+            {where_clause}
+              AND has_fail = TRUE
+        """
+        with conn.cursor() as cursor:
+            return cursor.execute(query).df()
+
+    @staticmethod
+    def get_result_columns(fail_table: str) -> list[str]:
+        return ["dummy_result"]
+
+
+    @staticmethod
     def get_table(process: str) -> str:
         return "reflow_ctq" if process.lower() == "reflow" else "deflux_ctq"
 
