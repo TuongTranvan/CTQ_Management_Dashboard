@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import * as XLSX from "xlsx";
+import { PRODUCT_LINE_MACHINES } from "./FPYAVIFilters";
 
 interface FPYAVIYeildChartProps {
   lots: any[];
@@ -13,6 +15,7 @@ interface ChartPoint {
   lotNumber: string;
   machineId: string;
   time: string;
+  dateLabel: string;
   fullTime: string;
   color: string;
 }
@@ -39,11 +42,11 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
   const [hoveredMachine, setHoveredMachine] = useState<string | null>(null);
 
   const width = 1120;
-  const height = 270;
+  const height = 285;
   const padLeft = 64;
   const padRight = 84;
   const padTop = 24;
-  const padBottom = 48;
+  const padBottom = 56;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -116,7 +119,11 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
     const pts: ChartPoint[] = visibleLots.map((l, i) => {
       const yieldPct = Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0);
       const rawTime = String(l.start_datetime || l.updated_at || "");
-      const timeStr = rawTime.length >= 16 ? rawTime.slice(11, 16) : rawTime.slice(0, 5);
+      const timeStr =
+        rawTime.length >= 16 ? rawTime.slice(11, 16) : rawTime.slice(0, 5);
+      // Tách DD/MM từ YYYY-MM-DD
+      const dateLabel =
+        rawTime.length >= 10 ? `${rawTime.slice(8, 10)}/${rawTime.slice(5, 7)}` : "";
       const fullTime = rawTime.replace("T", " ").slice(0, 16);
       const machineId = String(l.machine_id || "Unknown");
 
@@ -127,6 +134,7 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
         lotNumber: String(l.lot_number || ""),
         machineId,
         time: timeStr,
+        dateLabel,
         fullTime,
         color: machineColorMap[machineId] || "#10B981",
       };
@@ -147,9 +155,74 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
     return { allPoints: pts, machineLines: lines };
   }, [visibleLots, minY, maxY, machineColorMap]);
 
+  // 6. Xuất Excel toàn bộ các điểm (dots) đang hiển thị trên biểu đồ
+  const handleExportExcel = () => {
+    if (!visibleLots || visibleLots.length === 0) return;
+
+    const rows = visibleLots.map((l, idx) => {
+      const machineId = String(l.machine_id || "");
+      const lineName = PRODUCT_LINE_MACHINES.siplet.includes(machineId)
+        ? "Siplet"
+        : PRODUCT_LINE_MACHINES.monaco.includes(machineId)
+        ? "Monaco"
+        : "AVI";
+
+      const total = Number(l.total_units ?? 0);
+      const fail = Number(l.total_reject_units ?? 0);
+      const pass = Math.max(0, total - fail);
+      const yieldPct = Number(l.machine_yield ?? l.fpy_rate ?? l.yieldPct ?? 0);
+      const startTime = String(l.start_datetime || "")
+        .replace("T", " ")
+        .slice(0, 19);
+      const endTime = String(l.end_datetime || "")
+        .replace("T", " ")
+        .slice(0, 19);
+
+      return {
+        STT: idx + 1,
+        "Mã Lot": l.lot_number || "",
+        "Máy AVI": machineId,
+        "Dòng sản phẩm": lineName,
+        "Nguồn dữ liệu": l.folder_type || "LotRec",
+        "Device (Jobspec)": l.jobspec || l.handler_pkg || "",
+        "Tổng kiểm tra": total,
+        Pass: pass,
+        "Fail (NG)": fail,
+        "Machine Yield (%)": Number(yieldPct.toFixed(2)),
+        "Trạng thái": yieldPct >= 85 ? "Đạt (>=85%)" : "Thấp (<85%)",
+        "Thời gian bắt đầu": startTime,
+        "Thời gian kết thúc": endTime,
+      };
+    });
+
+    const worksheet = XLSX.utils.json_to_sheet(rows);
+    worksheet["!cols"] = [
+      { wch: 6 },
+      { wch: 18 },
+      { wch: 12 },
+      { wch: 14 },
+      { wch: 16 },
+      { wch: 28 },
+      { wch: 14 },
+      { wch: 12 },
+      { wch: 12 },
+      { wch: 18 },
+      { wch: 15 },
+      { wch: 20 },
+      { wch: 20 },
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Yield_Chart_Data");
+
+    const today = new Date().toISOString().slice(0, 10);
+    const machineSuffix = selectedMachine ? `_${selectedMachine}` : "";
+    XLSX.writeFile(workbook, `FPY_AVI_Yield${machineSuffix}_${today}.xlsx`);
+  };
+
   // Giãn nhãn trục X tối đa ~10 mốc để luôn thoáng
   const labelStep = Math.max(1, Math.ceil(allPoints.length / 10));
-  const targetVal = 80;
+  const targetVal = 85;
   const targetY = yPos(targetVal);
   const focusMachine = hoveredMachine || hoveredPoint?.machineId || selectedMachine;
 
@@ -158,7 +231,7 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
       aria-label="Biểu đồ đường Yield theo thời gian Lot lên máy"
       className="bg-white border border-slate-200/80 rounded-lg p-5 flex flex-col gap-4"
     >
-      {/* Header tối giản */}
+      {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-slate-800">
@@ -169,48 +242,62 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
           </p>
         </div>
 
-        {/* Thanh chọn máy gọn nhẹ */}
-        {machines.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedMachine(null)}
-              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                selectedMachine === null
-                  ? "bg-slate-800 text-white"
-                  : "bg-slate-100 text-slate-500 hover:bg-slate-200/70"
-              }`}
-            >
-              Tất cả ({machines.length})
-            </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Thanh chọn máy gọn nhẹ */}
+          {machines.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedMachine(null)}
+                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                  selectedMachine === null
+                    ? "bg-slate-800 text-white"
+                    : "bg-slate-100 text-slate-500 hover:bg-slate-200/70"
+                }`}
+              >
+                Tất cả ({machines.length})
+              </button>
 
-            {machines.map((mId) => {
-              const isSelected = selectedMachine === mId;
-              const isDimmed = selectedMachine !== null && !isSelected;
+              {machines.map((mId) => {
+                const isSelected = selectedMachine === mId;
+                const isDimmed = selectedMachine !== null && !isSelected;
 
-              return (
-                <button
-                  key={mId}
-                  type="button"
-                  onClick={() => setSelectedMachine(isSelected ? null : mId)}
-                  onMouseEnter={() => !selectedMachine && setHoveredMachine(mId)}
-                  onMouseLeave={() => setHoveredMachine(null)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer border ${
-                    isSelected
-                      ? "bg-slate-50 border-slate-300 text-slate-800"
-                      : "bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50"
-                  } ${isDimmed ? "opacity-40" : "opacity-100"}`}
-                >
-                  <span
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: machineColorMap[mId] }}
-                  />
-                  <span>{mId}</span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+                return (
+                  <button
+                    key={mId}
+                    type="button"
+                    onClick={() => setSelectedMachine(isSelected ? null : mId)}
+                    onMouseEnter={() => !selectedMachine && setHoveredMachine(mId)}
+                    onMouseLeave={() => setHoveredMachine(null)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer border ${
+                      isSelected
+                        ? "bg-slate-50 border-slate-300 text-slate-800"
+                        : "bg-white border-slate-200/80 text-slate-600 hover:bg-slate-50"
+                    } ${isDimmed ? "opacity-40" : "opacity-100"}`}
+                  >
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: machineColorMap[mId] }}
+                    />
+                    <span>{mId}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Nút Xuất Excel dữ liệu từng dot trên biểu đồ */}
+          <button
+            type="button"
+            onClick={handleExportExcel}
+            disabled={visibleLots.length === 0}
+            title="Xuất dữ liệu biểu đồ ra file Excel"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 disabled:opacity-50 transition-colors cursor-pointer"
+          >
+            <i className="fas fa-file-excel text-xs" aria-hidden="true" />
+            <span>Xuất Excel ({visibleLots.length})</span>
+          </button>
+        </div>
       </div>
 
       {/* Khu vực biểu đồ */}
@@ -296,7 +383,7 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
                 </g>
               )}
 
-              {/* Đường thẳng từng máy (tự làm mờ máy không liên quan khi hover) */}
+              {/* Đường thẳng từng máy */}
               {machineLines.map((line) => {
                 const isDimmed =
                   focusMachine !== null && focusMachine !== line.machineId;
@@ -320,34 +407,47 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
                 );
               })}
 
-              {/* Nhãn trục X thoáng, chỉ hiện giờ */}
+              {/* Nhãn trục X: Dòng 1 hiện giờ (HH:mm), Dòng 2 hiện ngày/tháng (DD/MM) */}
               {allPoints.map((p, idx) => {
                 if (idx % labelStep !== 0 && idx !== allPoints.length - 1) {
                   return null;
                 }
                 return (
-                  <text
-                    key={`x-lbl-${idx}`}
-                    x={p.x}
-                    y={padTop + plotH + 22}
-                    textAnchor="middle"
-                    fill="#64748B"
-                    fontSize="11"
-                    fontFamily="monospace"
-                  >
-                    {p.time}
-                  </text>
+                  <g key={`x-lbl-${idx}`}>
+                    <text
+                      x={p.x}
+                      y={padTop + plotH + 20}
+                      textAnchor="middle"
+                      fill="#475569"
+                      fontSize="10.5"
+                      fontWeight="500"
+                      fontFamily="monospace"
+                    >
+                      {p.time}
+                    </text>
+                    {p.dateLabel && (
+                      <text
+                        x={p.x}
+                        y={padTop + plotH + 34}
+                        textAnchor="middle"
+                        fill="#94A3B8"
+                        fontSize="10"
+                        fontFamily="monospace"
+                      >
+                        {p.dateLabel}
+                      </text>
+                    )}
+                  </g>
                 );
               })}
 
-              {/* Các điểm dữ liệu: Chỉ hiện chấm khi lọc 1 máy, điểm lỗi <80%, hoặc khi hover */}
-                            {/* Luôn hiển thị đầy đủ các chấm tròn lõi trắng viền màu */}
+              {/* Luôn hiển thị đầy đủ các chấm tròn lõi trắng viền màu */}
               {allPoints.map((p, idx) => {
                 const isSelected = p.lotNumber === selectedLotNumber;
                 const isHovered =
                   hoveredPoint?.lotNumber === p.lotNumber &&
                   hoveredPoint?.machineId === p.machineId;
-                const isLowYield = p.yieldPct < 80;
+                const isLowYield = p.yieldPct < 85;
                 const isDimmed =
                   focusMachine !== null && focusMachine !== p.machineId;
 
@@ -440,7 +540,7 @@ export const FPYAVIYeildChart: React.FC<FPYAVIYeildChartProps> = ({
                     </span>
                     <span
                       className={`font-mono font-semibold ${
-                        hoveredPoint.yieldPct < 80 ? "text-red-400" : "text-emerald-400"
+                        hoveredPoint.yieldPct < 85 ? "text-red-400" : "text-emerald-400"
                       }`}
                     >
                       {hoveredPoint.yieldPct.toFixed(2)}%

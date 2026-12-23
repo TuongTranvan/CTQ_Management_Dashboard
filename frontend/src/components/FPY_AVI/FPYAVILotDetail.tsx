@@ -93,7 +93,7 @@ export const FPYAVILotDetail: React.FC<FPYAVILotDetailProps> = ({ detail }) => {
                   Yield:{" "}
                   <strong
                     className={
-                      Number(src.machine_yield ?? 0) >= 80
+                      Number(src.machine_yield ?? 0) >= 85
                         ? "text-emerald-700"
                         : "text-red-700"
                     }

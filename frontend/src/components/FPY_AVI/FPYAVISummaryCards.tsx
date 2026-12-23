@@ -31,7 +31,7 @@ export const FPYAVISummaryCards: React.FC<FPYAVISummaryCardsProps> = ({
   const machineCount = Number(src.total_machines ?? fallbackMachineCount);
   const alertLotsCount = Number(src.alert_lots ?? fallbackAlertLotsCount);
 
-  const isTargetMet = avgYield >= 80.0;
+  const isTargetMet = avgYield >= 85.0;
 
   return (
     <section
@@ -59,7 +59,7 @@ export const FPYAVISummaryCards: React.FC<FPYAVISummaryCardsProps> = ({
           >
             {avgYield.toFixed(2)}%
           </span>
-          <span className="text-xs text-slate-500 tabular-nums">Ngưỡng: 80.0%</span>
+          <span className="text-xs text-slate-500 tabular-nums">Ngưỡng: 85.0%</span>
         </div>
       </article>
 
@@ -104,7 +104,7 @@ export const FPYAVISummaryCards: React.FC<FPYAVISummaryCardsProps> = ({
           <span className="text-3xl font-bold text-amber-700 tabular-nums">
             {alertLotsCount.toLocaleString("en-US")}
           </span>
-          <span className="text-xs text-slate-500 tabular-nums">Yield dưới 80.0%</span>
+          <span className="text-xs text-slate-500 tabular-nums">Yield dưới 85.0%</span>
         </div>
       </article>
     </section>

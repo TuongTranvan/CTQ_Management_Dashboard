@@ -401,7 +401,7 @@ class FPYAVIRepository:
             OFFSET ?
             """
         )
-        limit = max(1, min(int(limit), 1000))
+        limit = max(1, min(int(limit), 10000))
         offset = max(0, int(offset))
         params.extend([limit, offset])
         return FPYAVIRepository._query(sql, params)
@@ -471,7 +471,7 @@ class FPYAVIRepository:
             LIMIT ?
             """
         )
-        limit = max(1, min(int(limit), 1000))
+        limit = max(1, min(int(limit), 10000))
         params.append(limit)
         return FPYAVIRepository._query(sql, params)
 

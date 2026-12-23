@@ -196,7 +196,7 @@ def get_lot_list(
     end_date: date | None = Query(default=None),
     week: str | None = Query(default=None),
     month: str | None = Query(default=None),
-    limit: int = Query(default=100, ge=1, le=1000),
+    limit: int = Query(default=5000, ge=1, le=10000),
     offset: int = Query(default=0, ge=0),
 ):
     """

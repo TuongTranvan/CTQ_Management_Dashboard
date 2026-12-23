@@ -88,15 +88,89 @@ export default function FPYAVIDashboardPage() {
     return allowedMachines.includes(machineId);
   };
 
-  // 1. Danh sách máy theo Siplet / Monaco
-  const filteredMachinesData = useMemo(() => {
-    return rawMachinesData.filter((m) =>
-      matchesProductLine(String(m.machine_id || ""))
-    );
-  }, [rawMachinesData, filters.productLine]);
+  // 1. Danh sách Lot sau khi lọc theo Siplet/Monaco + Machine + Device
+  const filteredLotsData = useMemo(() => {
+    return rawLotsData.filter((l) => {
+      const mId = String(l.machine_id || "");
+      if (!matchesProductLine(mId)) return false;
+      if (filters.machineId !== "all" && mId !== filters.machineId) return false;
 
+      if (filters.device !== "all") {
+        const rawDev = String(l.jobspec || l.handler_pkg || "").trim();
+        const prefix = extractDevicePrefix(rawDev);
+        if (prefix !== filters.device) return false;
+      }
+
+      return true;
+    });
+  }, [rawLotsData, filters.productLine, filters.machineId, filters.device]);
+
+  // 2. Danh sách máy hiển thị trên Machine Cards
+  const filteredMachinesData = useMemo(() => {
+    if (filters.machineId === "all" && filters.device === "all") {
+      return rawMachinesData.filter((m) =>
+        matchesProductLine(String(m.machine_id || ""))
+      );
+    }
+
+    const grouped: Record<string, any> = {};
+    filteredLotsData.forEach((l) => {
+      const id = String(l.machine_id || "");
+      if (!id) return;
+      if (!grouped[id]) {
+        grouped[id] = {
+          machine_id: id,
+          folder_type: l.folder_type || "LotRec",
+          lot_count: 0,
+          total_units: 0,
+          reject_units: 0,
+          yield_sum: 0,
+        };
+      }
+      grouped[id].lot_count += 1;
+      grouped[id].total_units += Number(l.total_units ?? 0);
+      grouped[id].reject_units += Number(l.total_reject_units ?? 0);
+      grouped[id].yield_sum += Number(l.machine_yield ?? 0);
+    });
+
+    return Object.values(grouped).map((m) => {
+      const pass = Math.max(0, m.total_units - m.reject_units);
+      return {
+        ...m,
+        avg_yield:
+          m.total_units > 0
+            ? (pass / m.total_units) * 100
+            : m.lot_count > 0
+            ? m.yield_sum / m.lot_count
+            : 0,
+      };
+    });
+  }, [
+    rawMachinesData,
+    filteredLotsData,
+    filters.productLine,
+    filters.machineId,
+    filters.device,
+  ]);
+
+  // 3. Danh sách lựa chọn cho dropdown Máy AVI
   const machineOptions = useMemo(() => {
-    const fromData = filteredMachinesData
+    if (filters.device !== "all") {
+      const machinesRunningDevice = rawLotsData
+        .filter((l) => {
+          const mId = String(l.machine_id || "");
+          if (!matchesProductLine(mId)) return false;
+          const rawDev = String(l.jobspec || l.handler_pkg || "").trim();
+          return extractDevicePrefix(rawDev) === filters.device;
+        })
+        .map((l) => String(l.machine_id || ""))
+        .filter(Boolean);
+
+      return Array.from(new Set(machinesRunningDevice)).sort();
+    }
+
+    const fromData = rawMachinesData
+      .filter((m) => matchesProductLine(String(m.machine_id || "")))
       .map((m) => String(m.machine_id || ""))
       .filter(Boolean);
 
@@ -109,9 +183,9 @@ export default function FPYAVIDashboardPage() {
         : PRODUCT_LINE_MACHINES[filters.productLine];
 
     return Array.from(new Set([...preset, ...fromData])).sort();
-  }, [filteredMachinesData, filters.productLine]);
+  }, [rawMachinesData, rawLotsData, filters.productLine, filters.device]);
 
-  // 2. Danh sách Device gom theo chữ đầu (ví dụ: MONACO, TELOSE...)
+  // 4. Danh sách Device gom theo chữ đầu
   const deviceOptions = useMemo(() => {
     const set = new Set<string>();
     rawLotsData.forEach((l) => {
@@ -129,24 +203,7 @@ export default function FPYAVIDashboardPage() {
     return Array.from(set).sort();
   }, [rawLotsData, filters.productLine, filters.machineId]);
 
-  // 3. Danh sách Lot sau khi lọc theo Siplet/Monaco + Machine + Device (theo chữ đầu)
-  const filteredLotsData = useMemo(() => {
-    return rawLotsData.filter((l) => {
-      const mId = String(l.machine_id || "");
-      if (!matchesProductLine(mId)) return false;
-      if (filters.machineId !== "all" && mId !== filters.machineId) return false;
-
-      if (filters.device !== "all") {
-        const rawDev = String(l.jobspec || l.handler_pkg || "").trim();
-        const prefix = extractDevicePrefix(rawDev);
-        if (prefix !== filters.device) return false;
-      }
-
-      return true;
-    });
-  }, [rawLotsData, filters.productLine, filters.machineId, filters.device]);
-
-  // 4. Summary Cards tự động tính lại theo dữ liệu đã lọc
+  // 5. Summary Cards tự động tính lại theo dữ liệu đã lọc
   const computedSummaryData = useMemo(() => {
     if (
       filters.productLine === "all" &&
@@ -250,7 +307,7 @@ export default function FPYAVIDashboardPage() {
       const [summary, machines, lots] = await Promise.all([
         getDashboardSummary(apiParams),
         getMachineSummary(machineSummaryParams),
-        getLotList({ ...apiParams, limit: 500 }),
+        getLotList({ ...apiParams, limit: 10000 }),
       ]);
 
       setRawSummaryData(summary);
@@ -267,7 +324,7 @@ export default function FPYAVIDashboardPage() {
     }
   };
 
-  // Tự động sync 1 lần duy nhất khi mở trang (không gọi trùng loadDashboardData)
+  // Tự động sync 1 lần duy nhất khi mở trang
   useEffect(() => {
     if (isInitialSyncedRef.current) return;
     isInitialSyncedRef.current = true;
@@ -290,7 +347,7 @@ export default function FPYAVIDashboardPage() {
     autoInitialSync();
   }, []);
 
-  // Tự động đồng bộ ngầm mỗi 60 giây (bỏ qua nếu đang có tiến trình sync chạy)
+  // Tự động đồng bộ ngầm mỗi 60 giây
   useEffect(() => {
     const intervalId = window.setInterval(async () => {
       if (isSyncingRef.current) return;
@@ -320,6 +377,7 @@ export default function FPYAVIDashboardPage() {
     filters.machineId,
     filters.folderType,
   ]);
+
   // Tự động chọn Lot đầu tiên khi danh sách Lot sau lọc thay đổi
   useEffect(() => {
     if (filteredLotsData.length > 0) {
@@ -434,4 +492,3 @@ export default function FPYAVIDashboardPage() {
     </div>
   );
 }
-

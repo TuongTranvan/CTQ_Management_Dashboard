@@ -37,6 +37,10 @@ build/
 __pycache__/
 *.pyc
 .venv/
+
+#parquet and other data
+backend/app/data/
+
  
 # Local data
 backend/data/*.parquet

@@ -12,12 +12,12 @@ interface FPYAVILotTableProps {
 
 const FILTER_TABS: { key: YieldFilterType; label: string }[] = [
   { key: "all", label: "Tất cả" },
-  { key: "pass", label: "Đạt (≥80%)" },
-  { key: "fail", label: "Thấp (<80%)" },
+  { key: "pass", label: "Đạt (≥85%)" },
+  { key: "fail", label: "Thấp (<85%)" },
 ];
 
 function getTier(pct: number) {
-  if (pct >= 80.0) {
+  if (pct >= 85.0) {
     return {
       key: "pass" as const,
       label: "ĐẠT",

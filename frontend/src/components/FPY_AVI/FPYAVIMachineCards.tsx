@@ -9,7 +9,7 @@ interface FPYAVIMachineCardsProps {
 }
 
 function getTierStyle(pct: number) {
-  if (pct >= 80.0) return { bar: "bg-emerald-700", text: "text-emerald-700" };
+  if (pct >= 85.0) return { bar: "bg-emerald-700", text: "text-emerald-700" };
   return { bar: "bg-red-700", text: "text-red-700" };
 }
 

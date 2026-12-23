@@ -449,7 +449,7 @@ class FPYAVIService:
             week=week,
             month=month,
         )
-        limit = max(1, min(int(limit), 1000))
+        limit = max(1, min(int(limit), 50000))
         rows = FPYAVIRepository.get_latest_lots(limit=limit, **filters)
         return [
             {

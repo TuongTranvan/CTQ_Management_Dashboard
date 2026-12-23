@@ -88,7 +88,7 @@ export async function getLotList(
     end_date: params.end_date,
     week: params.week,
     month: params.month,
-    limit: params.limit ?? 500,
+    limit: params.limit ?? 10000,
     offset: params.offset ?? 0,
   });
 
