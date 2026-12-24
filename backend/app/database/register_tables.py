@@ -1,11 +1,11 @@
-﻿# app/database/register_tables.py
+# app/database/register_tables.py
 import os
-from app.config.reflow_deflux_line_machine_config import MACHINE_MAPPING
+from app.config.ctq_monaco.reflow_deflux_line_machine_config import MACHINE_MAPPING
 from app.database.connection import conn
 
 
 def _build_mapping_sql(process_type: str) -> tuple[str, str, str]:
-    """Sinh cÃ¢u lá»‡nh CASE WHEN riÃªng cho tá»«ng process Ä‘á»ƒ giáº£m Ä‘á»™ dÃ i SQL."""
+    """Sinh câu lệnh CASE WHEN riêng cho từng process để giảm độ dài SQL."""
     name_cases = []
     line_cases = []
     station_cases = []
@@ -57,7 +57,7 @@ def init_duckdb_views():
     conn.execute("SET preserve_insertion_order = false;")
     conn.execute("SET threads = 2;")
 
-    # 1. Macro bÃ³c tÃ¡ch thá»i gian 14 sá»‘ (YYYYMMDDHHMMSS) tá»« Source_File
+    # 1. Macro bóc tách thời gian 14 số (YYYYMMDDHHMMSS) từ Source_File
     conn.execute(
         """
         CREATE OR REPLACE MACRO get_effective_time(fname, fallback_time) AS
@@ -75,7 +75,7 @@ def init_duckdb_views():
         """
     )
 
-    # 2. Macro bÃ³c tÃ¡ch Serial (VD: 2025-1100019) tá»« Source_File
+    # 2. Macro bóc tách Serial (VD: 2025-1100019) từ Source_File
     conn.execute(
         """
         CREATE OR REPLACE MACRO get_file_serial(fname) AS
@@ -87,7 +87,7 @@ def init_duckdb_views():
         """
     )
 
-    # 3. Macro bÃ³c tÃ¡ch tag Deflux1/2/3 tá»« Source_File
+    # 3. Macro bóc tách tag Deflux1/2/3 từ Source_File
     conn.execute(
         """
         CREATE OR REPLACE MACRO get_deflux_tag(fname) AS
@@ -105,7 +105,7 @@ def init_duckdb_views():
         """
     )
 
-    # 3.1. Macro láº¥y Lot No
+    # 3.1. Macro lấy Lot No
     conn.execute(
         """
         CREATE OR REPLACE MACRO get_lot_no(fname) AS
@@ -117,13 +117,13 @@ def init_duckdb_views():
         """
     )
 
-    # 4. Sinh CASE WHEN tÃ¡ch biá»‡t cho Reflow vÃ  Deflux
+    # 4. Sinh CASE WHEN tách biệt cho Reflow và Deflux
     reflow_name, reflow_line, reflow_station = _build_mapping_sql("Reflow")
     deflux_name, deflux_line, deflux_station = _build_mapping_sql("Deflux")
 
-    # HÃ m há»— trá»£ kiá»ƒm tra rebuild báº£ng váº­t liá»‡u hÃ³a
+    # Hàm hỗ trợ kiểm tra rebuild bảng vật liệu hóa
     def _need_rebuild_cpk(table_name: str, parquet_path: str) -> bool:
-        """Chá»‰ táº¡o láº¡i báº£ng khi báº£ng chÆ°a tá»“n táº¡i hoáº·c file parquet cÃ³ dá»¯ liá»‡u má»›i."""
+        """Chỉ tạo lại bảng khi bảng chưa tồn tại hoặc file parquet có dữ liệu mới."""
         if not os.path.exists(parquet_path):
             return False
 
@@ -159,11 +159,22 @@ def init_duckdb_views():
             [table_name, os.path.getmtime(parquet_path)],
         )
 
+    def _drop_any(obj_name: str) -> None:
+        """Xóa an toàn đối tượng bất kể nó đang là View hay Table."""
+        try:
+            conn.execute(f"DROP VIEW IF EXISTS {obj_name};")
+        except Exception:
+            pass
+        try:
+            conn.execute(f"DROP TABLE IF EXISTS {obj_name};")
+        except Exception:
+            pass
+
     # ======================
     # UPLOAD RATE and cards
     # ======================
 
-    # 5. View Reflow cho card vÃ  upload rate
+    # 5. View Reflow cho card và upload rate
     conn.execute(
         f"""
         CREATE OR REPLACE VIEW reflow_ctq AS
@@ -179,7 +190,7 @@ def init_duckdb_views():
         """
     )
 
-    # 6. View Deflux cho card vÃ  upload rate
+    # 6. View Deflux cho card và upload rate
     conn.execute(
         f"""
         CREATE OR REPLACE VIEW deflux_ctq AS
@@ -196,15 +207,15 @@ def init_duckdb_views():
     )
 
     # ======================
-    # Spec rate upload success full (Materialized Table siÃªu nháº¹)
+    # Spec rate upload success full (Materialized Table siêu nhẹ)
     # ======================
 
-    # 7. Báº£ng váº­t liá»‡u hÃ³a reflow cho pháº§n out spec rate
-    if _need_rebuild_cpk("reflow_ctq_fail_v2", "data/reflow_ctq.parquet"):
-        conn.execute("DROP TABLE IF EXISTS reflow_ctq_fail;")
+    # 7. Bảng vật liệu hóa reflow cho phần out spec rate
+    if _need_rebuild_cpk("reflow_ctq_fail", "data/reflow_ctq.parquet"):
+        _drop_any("reflow_ctq_fail")
         conn.execute(
             f"""
-            CREATE OR REPLACE TABLE reflow_ctq_fail AS
+            CREATE TABLE reflow_ctq_fail AS
             SELECT
                 Panel_SN,
                 {reflow_name} AS machine_name,
@@ -226,14 +237,14 @@ def init_duckdb_views():
                 OR Source_Folder LIKE '%CTQ_FAIL_COV_AND_SPEC%';
             """
         )
-        _mark_cpk_built("reflow_ctq_fail_v2", "data/reflow_ctq.parquet")
+        _mark_cpk_built("reflow_ctq_fail", "data/reflow_ctq.parquet")
 
-    # 8. Báº£ng váº­t liá»‡u hÃ³a deflux cho pháº§n out spec rate
-    if _need_rebuild_cpk("deflux_ctq_fail_v2", "data/deflux_ctq.parquet"):
-        conn.execute("DROP TABLE IF EXISTS deflux_ctq_fail;")
+    # 8. Bảng vật liệu hóa deflux cho phần out spec rate
+    if _need_rebuild_cpk("deflux_ctq_fail", "data/deflux_ctq.parquet"):
+        _drop_any("deflux_ctq_fail")
         conn.execute(
             f"""
-            CREATE OR REPLACE TABLE deflux_ctq_fail AS
+            CREATE TABLE deflux_ctq_fail AS
             SELECT
                 Panel_SN,
                 {deflux_name} AS machine_name,
@@ -255,17 +266,18 @@ def init_duckdb_views():
                 OR Source_Folder LIKE '%CTQ_FAIL_COV_AND_SPEC%';
             """
         )
-        _mark_cpk_built("deflux_ctq_fail_v2", "data/deflux_ctq.parquet")
+        _mark_cpk_built("deflux_ctq_fail", "data/deflux_ctq.parquet")
 
     # ======================
     # Out of spec list (Materialized Table)
     # ======================
 
-    # 9. Báº£ng váº­t liá»‡u hÃ³a cho Reflow Out Spec List
+    # 9. Bảng vật liệu hóa cho Reflow Out Spec List
     if _need_rebuild_cpk("reflow_ctq_analysis", "data/reflow_ctq.parquet"):
+        _drop_any("reflow_ctq_analysis")
         conn.execute(
             f"""
-            CREATE OR REPLACE TABLE reflow_ctq_analysis AS
+            CREATE TABLE reflow_ctq_analysis AS
             SELECT
                 *,
                 {reflow_name} AS machine_name,
@@ -280,11 +292,12 @@ def init_duckdb_views():
         )
         _mark_cpk_built("reflow_ctq_analysis", "data/reflow_ctq.parquet")
 
-        # 10. Báº£ng váº­t liá»‡u hÃ³a cho Deflux Out Spec List
+    # 10. Bảng vật liệu hóa cho Deflux Out Spec List
     if _need_rebuild_cpk("deflux_ctq_analysis", "data/deflux_ctq.parquet"):
+        _drop_any("deflux_ctq_analysis")
         conn.execute(
             f"""
-            CREATE OR REPLACE TABLE deflux_ctq_analysis AS
+            CREATE TABLE deflux_ctq_analysis AS
             SELECT
                 *,
                 {deflux_name} AS machine_name,
@@ -303,11 +316,12 @@ def init_duckdb_views():
     # CPK (Full production data)
     # ======================
 
-    # 11. Báº£ng váº­t liá»‡u hÃ³a cho Reflow CPK
-    if _need_rebuild_cpk("reflow_ctq_cpk_v2", "data/reflow_ctq.parquet"):
+    # 11. Bảng vật liệu hóa cho Reflow CPK
+    if _need_rebuild_cpk("reflow_ctq_cpk", "data/reflow_ctq.parquet"):
+        _drop_any("reflow_ctq_cpk")
         conn.execute(
             f"""
-            CREATE OR REPLACE TABLE reflow_ctq_cpk AS
+            CREATE TABLE reflow_ctq_cpk AS
             SELECT
                 *,
                 {reflow_name} AS machine_name,
@@ -321,13 +335,14 @@ def init_duckdb_views():
                 AND Source_Folder NOT LIKE '%ERROR%';
             """
         )
-        _mark_cpk_built("reflow_ctq_cpk_v2", "data/reflow_ctq.parquet")
+        _mark_cpk_built("reflow_ctq_cpk", "data/reflow_ctq.parquet")
 
-    # 12. Báº£ng váº­t liá»‡u hÃ³a cho Deflux CPK
-    if _need_rebuild_cpk("deflux_ctq_cpk_v2", "data/deflux_ctq.parquet"):
+    # 12. Bảng vật liệu hóa cho Deflux CPK
+    if _need_rebuild_cpk("deflux_ctq_cpk", "data/deflux_ctq.parquet"):
+        _drop_any("deflux_ctq_cpk")
         conn.execute(
             f"""
-            CREATE OR REPLACE TABLE deflux_ctq_cpk AS
+            CREATE TABLE deflux_ctq_cpk AS
             SELECT
                 *,
                 {deflux_name} AS machine_name,
@@ -341,10 +356,6 @@ def init_duckdb_views():
                 AND Source_Folder NOT LIKE '%ERROR%';
             """
         )
-        _mark_cpk_built("deflux_ctq_cpk_v2", "data/deflux_ctq.parquet")
+        _mark_cpk_built("deflux_ctq_cpk", "data/deflux_ctq.parquet")
 
     conn.execute("SET threads = 2;")
-
-
-
-

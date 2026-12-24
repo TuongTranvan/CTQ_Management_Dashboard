@@ -1,6 +1,6 @@
 # app/services/upload_rate_chart_service.py
-from app.repository.upload_rate_chart_repository import UploadRateChartRepository
-from app.config.reflow_deflux_line_machine_config import (
+from app.repository.ctq_monaco.upload_rate_chart_repository import UploadRateChartRepository
+from app.config.ctq_monaco.reflow_deflux_line_machine_config import (
     REFLOW_LINES,
     DEFLUX_LINES,
     MACHINE_MAPPING

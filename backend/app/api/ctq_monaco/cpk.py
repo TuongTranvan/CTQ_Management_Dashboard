@@ -13,7 +13,7 @@ router = APIRouter()
 def get_cpk_chart(
     process: str, #reflow| deflux
     view_type: str, #daily | weekly
-    start_date: str | None = None, #yyyy-mm-dd
+    start_date: str | None = None, #yyyy-mm-dd 
     end_date: str | None = None,
     week: str | None = None, #w46
     line: str = "All",

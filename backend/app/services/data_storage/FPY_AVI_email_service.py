@@ -15,11 +15,11 @@ class FPYAVIEmailService:
     # =====================================================
     # CẤU HÌNH SMTP SERVER NỘI BỘ
     # =====================================================
-    SMTP_HOST = "10.201.10.71"      # <-- ĐIỀN IP / DOMAIN SMTP RELAY SERVER NỘI BỘ
-    SMTP_PORT = 25                # 25 (SMTP Relay nội bộ) hoặc 587 (TLS)
-    SMTP_USER = ""                # Để trống nếu SMTP Relay nội bộ không yêu cầu auth
-    SMTP_PASSWORD = ""            # Để trống nếu SMTP Relay nội bộ không yêu cầu auth
-    USE_TLS = False               # Đổi thành True nếu dùng cổng 587
+    SMTP_HOST = "https://outlook.cloud.microsoft/mail/"    # <-- ĐIỀN IP / DOMAIN SMTP RELAY SERVER NỘI BỘ
+    SMTP_PORT = 587                 # 25 (SMTP Relay nội bộ) hoặc 587 (TLS)
+    SMTP_USER = "tuong.tranvan@amkor.com"                # Để trống nếu SMTP Relay nội bộ không yêu cầu auth
+    SMTP_PASSWORD = "Toilaainew2026@"            # Để trống nếu SMTP Relay nội bộ không yêu cầu auth
+    USE_TLS = False                 # Đổi thành True nếu dùng cổng 587
 
     SENDER_EMAIL = "tuong.tranvan@amkor.com"
     RECEIVER_EMAILS = [

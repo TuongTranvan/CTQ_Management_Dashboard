@@ -6,6 +6,10 @@ from fastapi import APIRouter, HTTPException, Query
 from app.config.data_storage.share_folder_config import SHARE_FOLDER_CONFIG
 from app.services.data_storage.FPY_AVI_service import FPYAVIService
 
+import asyncio
+from fastapi import Request
+from fastapi.responses import StreamingResponse
+from app.services.data_storage.FPY_AVI_watcher import FPYAVIWatcher
 
 # =====================================================
 # ROUTER
@@ -264,7 +268,7 @@ def get_lot_detail(
 
 @router.get("/latest-lots")
 def get_latest_lots(
-    limit: int = Query(default=5000, ge=1, le=10000),
+    limit: int = Query(default=100, ge=1, le=1000),
     period: PeriodType = Query(default="daily"),
     machine_id: str | None = Query(default=None),
     folder_type: FolderType | None = Query(default=None),
@@ -393,3 +397,67 @@ def get_lot_info_dat(
         )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+# =====================================================
+# lấy realtime data chạy ngầm liên tục để update data khi có file mới lên server gần như ngay lập tức
+# =====================================================
+@router.get("/stream")
+async def stream_avi_updates(request: Request):
+    """
+    Kênh Server-Sent Events (SSE) đẩy thông báo real-time về Frontend
+    ngay khi phát hiện file .lot mới.
+    """
+    queue = FPYAVIWatcher.subscribe()
+
+    async def event_generator():
+        try:
+            yield 'data: {"event": "connected"}\n\n'
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    data = await asyncio.wait_for(queue.get(), timeout=15.0)
+                    yield f"data: {data}\n\n"
+                except asyncio.TimeoutError:
+                    yield ": keep-alive\n\n"
+        finally:
+            FPYAVIWatcher.unsubscribe(queue)
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+from app.services.data_storage.FPY_AVI_email_service import FPYAVIEmailService
+
+##test gửi mail
+@router.post("/test-alert-email")
+def test_alert_email():
+    """
+    Gửi 1 email mẫu để kiểm tra kết nối SMTP server nội bộ.
+    """
+    sample_lots = [
+        {
+            "lot_number": "TEST-LOT-001",
+            "machine_id": "AVI-S01",
+            "folder_type": "LotRec",
+            "jobspec": "SIPLET_TEST_DEVICE",
+            "machine_yield": 78.50,
+            "total_units": 1000,
+            "total_reject_units": 215,
+            "top_defects": "Bottom Vision: Chipping (120), Top Vision: Scratch (60)",
+        }
+    ]
+    result = FPYAVIEmailService.check_and_send_low_yield_alerts(sample_lots)
+    if not result.get("sent"):
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gửi mail thất bại: {result}",
+        )
+    return result

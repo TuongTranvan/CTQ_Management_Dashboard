@@ -12,27 +12,11 @@ interface LayoutContext {
   toggleSidebar: () => void;
 }
 
-const getCurrentMonth = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-};
-
-const getCurrentWeek = () => {
-  const d = new Date();
-  const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
-  target.setUTCDate(target.getUTCDate() + 4 - (target.getUTCDay() || 7));
-  const yearStart = new Date(Date.UTC(target.getUTCFullYear(), 0, 1));
-  const weekNo = Math.ceil(((target.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-  return `${target.getUTCFullYear()}-W${String(weekNo).padStart(2, "0")}`;
-};
-
-
 export default function DashboardPage() {
   const { isSidebarOpen, toggleSidebar } = useOutletContext<LayoutContext>();
 
   const [periodType, setPeriodType] = useState<"month" | "week">("month");
-  const [periodValue, setPeriodValue] = useState(getCurrentMonth);
-
+  const [periodValue, setPeriodValue] = useState("2026-11");
 
   const [loading, setLoading] = useState(true);
 
@@ -109,9 +93,9 @@ export default function DashboardPage() {
               setPeriodType(type);
 
               if (type === "month") {
-                setPeriodValue(getCurrentMonth());
+                setPeriodValue("2026-11");
               } else {
-                setPeriodValue(getCurrentWeek());
+                setPeriodValue("2026-W45");
               }
             }}
             className="min-w-[110px] px-4 pr-8 py-2 rounded-xl border bg-white"

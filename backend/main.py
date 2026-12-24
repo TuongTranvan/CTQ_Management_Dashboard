@@ -7,9 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database.connection import conn
 from app.database.register_tables import init_duckdb_views
-from app.api.upload import router as upload_router
-from app.api.out_spec import router as out_spec_router
-from app.api.cpk import router as cpk_router
+from app.api.ctq_monaco.upload import router as upload_router
+from app.api.ctq_monaco.out_spec import router as out_spec_router
+from app.api.ctq_monaco.cpk import router as cpk_router
+
+##AVI-FPY
 from app.api.data_storage.FPY_AVI_api import (
     router as fpy_avi_router
 )

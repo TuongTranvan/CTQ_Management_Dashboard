@@ -173,6 +173,16 @@ class UploadRateService:
             except Exception:
                 return []
 
+        elif period_type.lower() == "half_year":
+          try:
+              year_str, half_str = p_val.upper().split("-H")
+              year = int(year_str)
+              start_month = 1 if half_str == "1" else 7
+              return [f"{year}-{m:02d}" for m in range(start_month, start_month + 6)]
+          except Exception:
+              return []
+
+
         elif period_type.lower() == "week":
             try:
                 upper_val = p_val.upper()
@@ -198,6 +208,18 @@ class UploadRateService:
 
         if period_type.lower() == "month":
             conditions.append(f"strftime(eff_time, '%Y-%m') = '{p_val}'")
+        elif period_type.lower() == "half_year":
+          year_str, half_str = p_val.upper().split("-H")
+          year = int(year_str)
+          if half_str == "1":
+              conditions.append(
+                  f"eff_time >= TIMESTAMP '{year}-01-01 00:00:00' AND eff_time < TIMESTAMP '{year}-07-01 00:00:00'"
+              )
+          else:
+              conditions.append(
+                  f"eff_time >= TIMESTAMP '{year}-07-01 00:00:00' AND eff_time < TIMESTAMP '{year + 1}-01-01 00:00:00'"
+              )
+
         elif period_type.lower() == "week":
             if "-W" in p_val.upper():
                 conditions.append(f"strftime(eff_time, '%G-W%V') = '{p_val.upper()}'")
@@ -232,11 +254,14 @@ class UploadRateService:
         table = UploadRateService.get_table(process)
         where_clause = UploadRateService.build_where_clause(process, period_type, period_value, norm_scope)
 
-        # Trục X: Month -> chia theo Tuần (W31, W32...); Week -> chia theo Ngày (YYYY-MM-DD)
-        if period_type.lower() == "month":
+        # Trục X: Month -> chia theo Tuần (W31, W32...); Week -> chia theo Ngày (YYYY-MM-DD), half_year-> theo 6 tháng của 2 quý 1
+        if period_type.lower() == "half_year":
+            x_field = "strftime(eff_time, '%Y-%m')"
+        elif period_type.lower() == "month":
             x_field = "'W' || strftime(eff_time, '%V')"
         else:
             x_field = "strftime(eff_time, '%Y-%m-%d')"
+
 
         summary = UploadRateService.get_summary(
             process=process,
