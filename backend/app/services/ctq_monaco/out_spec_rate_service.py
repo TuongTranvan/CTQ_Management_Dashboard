@@ -13,6 +13,28 @@ from app.repository.ctq_monaco.out_spec_rate_repository import OutSpecRateReposi
 class OutSpecRateService:
 
     @staticmethod
+    def get_fail_rows(fail_table: str, where_clause: str, x_field: str):
+        query = f"""
+            SELECT DISTINCT
+                Panel_SN,
+                machine_name,
+                line,
+                station,
+                {x_field} AS period,
+                'FAIL' AS dummy_result
+            FROM {fail_table}
+            {where_clause}
+              AND has_fail = TRUE
+        """
+        with conn.cursor() as cursor:
+            return cursor.execute(query).df()
+
+    @staticmethod
+    def get_result_columns(fail_table: str) -> list[str]:
+        return ["dummy_result"]
+
+
+    @staticmethod
     def get_table(process: str) -> str:
         return "reflow_ctq" if process.lower() == "reflow" else "deflux_ctq"
 
@@ -68,6 +90,19 @@ class OutSpecRateService:
         if period_type.lower() == "month":
             conditions.append(f"strftime(eff_time, '%Y-%m') = '{p_val}'")
 
+        elif period_type.lower() == "half_year":
+            year_str, half_str = p_val.upper().split("-H")
+            year = int(year_str)
+            if half_str == "1":
+                conditions.append(
+                    f"eff_time >= TIMESTAMP '{year}-01-01 00:00:00' AND eff_time < TIMESTAMP '{year}-07-01 00:00:00'"
+                )
+            else:
+                conditions.append(
+                    f"eff_time >= TIMESTAMP '{year}-07-01 00:00:00' AND eff_time < TIMESTAMP '{year + 1}-01-01 00:00:00'"
+                )
+
+
         elif period_type.lower() == "week":
             if "-W" in p_val.upper():
                 conditions.append(
@@ -112,6 +147,13 @@ class OutSpecRateService:
                 for i in range(7)
             ]
 
+        elif period_type.lower() == "half_year":
+            year_str, half_str = p_val.upper().split("-H")
+            year = int(year_str)
+            start_month = 1 if half_str == "1" else 7
+            return [f"{year}-{m:02d}" for m in range(start_month, start_month + 6)]
+
+
         return []
 
     @staticmethod
@@ -128,11 +170,19 @@ class OutSpecRateService:
             process, period_type, period_value, norm_scope
         )
 
-        x_field = (
-            "'W' || strftime(eff_time, '%V')"
-            if period_type.lower() == "month"
-            else "strftime(eff_time, '%Y-%m-%d')"
-        )
+        # x_field = (
+        #     "'W' || strftime(eff_time, '%V')"
+        #     if period_type.lower() == "month"
+        #     else "strftime(eff_time, '%Y-%m-%d')"
+        # )
+
+        if period_type.lower() == "half_year":
+            x_field = "strftime(eff_time, '%Y-%m')"
+        elif period_type.lower() == "month":
+            x_field = "'W' || strftime(eff_time, '%V')"
+        else:
+            x_field = "strftime(eff_time, '%Y-%m-%d')"
+
 
         total_strip = OutSpecRateRepository.get_total_strip(
             normal_table, where_clause

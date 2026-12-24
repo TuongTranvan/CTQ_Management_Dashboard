@@ -5,6 +5,7 @@ from threading import Lock
 from app.repository.data_storage.FPY_AVI_file_reader import FPYAVIFileReader
 from app.repository.data_storage.FPY_AVI_parser import FPYAVIParser
 from app.repository.data_storage.FPY_AVI_repository import FPYAVIRepository
+from app.services.data_storage.FPY_AVI_email_service import FPYAVIEmailService
 
 
 class FPYAVIService:
@@ -152,6 +153,7 @@ class FPYAVIService:
             records = []
             successful_files = []
             failed_files = []
+            newly_synced_lots = []
 
             for file_info in changed_files:
                 file_path = file_info["file_path"]
@@ -217,6 +219,16 @@ class FPYAVIService:
                         })
 
                     successful_files.append(file_info)
+                    newly_synced_lots.append({
+                        "lot_number": lot_data.get("lot_number"),
+                        "machine_id": machine_name,
+                        "folder_type": f_type,
+                        "jobspec": lot_data.get("jobspec"),
+                        "machine_yield": lot_data.get("machine_yield"),
+                        "total_units": lot_data.get("total_units"),
+                        "total_reject_units": lot_data.get("total_reject_units"),
+                        "reject_breakdown_json": lot_data.get("reject_breakdown_json"),
+                    })
 
                 except Exception as exc:
                     failed_files.append({
@@ -229,6 +241,10 @@ class FPYAVIService:
             if records:
                 FPYAVIRepository.save_lot_data(records)
                 FPYAVIRepository.save_file_index(successful_files)
+
+            # Kiểm tra và gửi email cảnh báo tự động (chỉ dòng Siplet & folder LotRec < 85%)
+            if newly_synced_lots:
+                FPYAVIEmailService.check_and_send_low_yield_alerts(newly_synced_lots)
 
             return {
                 "success": True,
@@ -449,7 +465,7 @@ class FPYAVIService:
             week=week,
             month=month,
         )
-        limit = max(1, min(int(limit), 10000))
+        limit = max(1, min(int(limit), 50000))
         rows = FPYAVIRepository.get_latest_lots(limit=limit, **filters)
         return [
             {

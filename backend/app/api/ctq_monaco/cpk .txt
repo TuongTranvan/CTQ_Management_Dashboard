@@ -2,9 +2,9 @@
 
 from fastapi import APIRouter, HTTPException
 
-from app.services.cpk_service import CpkService
+from app.services.ctq_monaco.cpk_service import CpkService
 from app.database.connection import conn
-from app.repository.cpk_repository import CpkRepository
+from app.repository.ctq_monaco.cpk_repository import CpkRepository
 
 router = APIRouter()
 
@@ -13,7 +13,7 @@ router = APIRouter()
 def get_cpk_chart(
     process: str, #reflow| deflux
     view_type: str, #daily | weekly
-    start_date: str | None = None, #yyyy-mm-dd
+    start_date: str | None = None, #yyyy-mm-dd 
     end_date: str | None = None,
     week: str | None = None, #w46
     line: str = "All",

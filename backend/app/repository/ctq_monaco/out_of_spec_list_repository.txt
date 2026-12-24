@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta
 from functools import lru_cache
 
-from app.config.cov_config import COV_DEFLUX, COV_REFLOW
+from app.config.ctq_monaco.cov_config import COV_DEFLUX, COV_REFLOW
 from app.database.connection import conn
 
 

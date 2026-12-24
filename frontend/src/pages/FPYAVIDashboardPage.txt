@@ -5,6 +5,7 @@ import {
   getLotDetail,
   getLotList,
   getMachineSummary,
+  subscribeAviUpdates,
   syncAviFiles,
   type FPYAVIQueryParams,
 } from "../api/data_storage/FPY_AVI_api";
@@ -24,7 +25,6 @@ interface LayoutContext {
   toggleSidebar: () => void;
 }
 
-// Lấy chữ đầu tiên trước dấu gạch dưới "_", gạch ngang "-" hoặc khoảng trắng
 function extractDevicePrefix(rawDevice: string): string {
   const cleaned = rawDevice.trim();
   if (!cleaned) return "";
@@ -79,7 +79,6 @@ export default function FPYAVIDashboardPage() {
   const [lotDetailData, setLotDetailData] = useState<any>(null);
   const [loading, setLoading] = useState<boolean>(false);
 
-  const isInitialSyncedRef = useRef(false);
   const isSyncingRef = useRef(false);
 
   const matchesProductLine = (machineId: string) => {
@@ -88,7 +87,6 @@ export default function FPYAVIDashboardPage() {
     return allowedMachines.includes(machineId);
   };
 
-  // 1. Danh sách Lot sau khi lọc theo Siplet/Monaco + Machine + Device
   const filteredLotsData = useMemo(() => {
     return rawLotsData.filter((l) => {
       const mId = String(l.machine_id || "");
@@ -105,7 +103,6 @@ export default function FPYAVIDashboardPage() {
     });
   }, [rawLotsData, filters.productLine, filters.machineId, filters.device]);
 
-  // 2. Danh sách máy hiển thị trên Machine Cards
   const filteredMachinesData = useMemo(() => {
     if (filters.machineId === "all" && filters.device === "all") {
       return rawMachinesData.filter((m) =>
@@ -153,7 +150,6 @@ export default function FPYAVIDashboardPage() {
     filters.device,
   ]);
 
-  // 3. Danh sách lựa chọn cho dropdown Máy AVI
   const machineOptions = useMemo(() => {
     if (filters.device !== "all") {
       const machinesRunningDevice = rawLotsData
@@ -185,7 +181,6 @@ export default function FPYAVIDashboardPage() {
     return Array.from(new Set([...preset, ...fromData])).sort();
   }, [rawMachinesData, rawLotsData, filters.productLine, filters.device]);
 
-  // 4. Danh sách Device gom theo chữ đầu
   const deviceOptions = useMemo(() => {
     const set = new Set<string>();
     rawLotsData.forEach((l) => {
@@ -203,7 +198,6 @@ export default function FPYAVIDashboardPage() {
     return Array.from(set).sort();
   }, [rawLotsData, filters.productLine, filters.machineId]);
 
-  // 5. Summary Cards tự động tính lại theo dữ liệu đã lọc
   const computedSummaryData = useMemo(() => {
     if (
       filters.productLine === "all" &&
@@ -309,7 +303,6 @@ export default function FPYAVIDashboardPage() {
         getMachineSummary(machineSummaryParams),
         getLotList({ ...apiParams, limit: 10000 }),
       ]);
-
       setRawSummaryData(summary);
       setRawMachinesData(
         Array.isArray(machines) ? machines : machines?.items || []
@@ -324,171 +317,5 @@ export default function FPYAVIDashboardPage() {
     }
   };
 
-  // Tự động sync 1 lần duy nhất khi mở trang
+  // Lắng nghe sự kiện real-time từ Backend qua SSE (tự load ngay khi có file .lot mới)
   useEffect(() => {
-    if (isInitialSyncedRef.current) return;
-    isInitialSyncedRef.current = true;
-
-    const autoInitialSync = async () => {
-      if (isSyncingRef.current) return;
-      isSyncingRef.current = true;
-      try {
-        const res = await syncAviFiles();
-        if (res?.imported_files > 0) {
-          await loadDashboardData();
-        }
-      } catch (error) {
-        console.warn("Initial auto-sync notice:", error);
-      } finally {
-        isSyncingRef.current = false;
-      }
-    };
-
-    autoInitialSync();
-  }, []);
-
-  // Tự động đồng bộ ngầm mỗi 60 giây
-  useEffect(() => {
-    const intervalId = window.setInterval(async () => {
-      if (isSyncingRef.current) return;
-      isSyncingRef.current = true;
-      try {
-        const res = await syncAviFiles(
-          filters.machineId === "all" ? undefined : filters.machineId,
-          filters.folderType === "all" ? undefined : filters.folderType
-        );
-        if (res?.imported_files > 0) {
-          await loadDashboardData();
-        }
-      } catch {
-        // Bỏ qua lỗi tạm thời khi chạy ngầm
-      } finally {
-        isSyncingRef.current = false;
-      }
-    }, 60_000);
-
-    return () => window.clearInterval(intervalId);
-  }, [
-    filters.period,
-    filters.startDate,
-    filters.endDate,
-    filters.week,
-    filters.month,
-    filters.machineId,
-    filters.folderType,
-  ]);
-
-  // Tự động chọn Lot đầu tiên khi danh sách Lot sau lọc thay đổi
-  useEffect(() => {
-    if (filteredLotsData.length > 0) {
-      setSelectedLotNumber((prev) =>
-        filteredLotsData.some((x: any) => x.lot_number === prev)
-          ? prev
-          : filteredLotsData[0].lot_number
-      );
-    } else {
-      setSelectedLotNumber("");
-      setLotDetailData(null);
-    }
-  }, [filteredLotsData]);
-
-  const loadLotDetail = async (lotNumber: string) => {
-    if (!lotNumber) return;
-    try {
-      const machineParam =
-        filters.machineId === "all" ? undefined : filters.machineId;
-      const folderParam =
-        filters.folderType === "all" ? undefined : filters.folderType;
-      const detail = await getLotDetail(lotNumber, machineParam, folderParam);
-      setLotDetailData(detail);
-    } catch (error) {
-      console.error("Failed to load lot detail:", error);
-    }
-  };
-
-  useEffect(() => {
-    loadDashboardData();
-  }, [
-    filters.period,
-    filters.startDate,
-    filters.endDate,
-    filters.week,
-    filters.month,
-    filters.machineId,
-    filters.folderType,
-  ]);
-
-  useEffect(() => {
-    if (selectedLotNumber) {
-      loadLotDetail(selectedLotNumber);
-    }
-  }, [selectedLotNumber, filters.machineId, filters.folderType]);
-
-  const handleFilterChange = (next: Partial<FPYAVIFilterState>) => {
-    setFilters((prev) => ({ ...prev, ...next }));
-  };
-
-  const handleRefresh = async () => {
-    if (isSyncingRef.current) return;
-    isSyncingRef.current = true;
-    setLoading(true);
-    try {
-      await syncAviFiles(
-        filters.machineId === "all" ? undefined : filters.machineId,
-        filters.folderType === "all" ? undefined : filters.folderType
-      );
-      await loadDashboardData();
-    } finally {
-      isSyncingRef.current = false;
-      setLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen flex flex-col bg-[#F6FBF2] text-slate-900">
-      <FPYAVIFilters
-        filters={filters}
-        machines={machineOptions}
-        devices={deviceOptions}
-        loading={loading}
-        isSidebarOpen={isSidebarOpen}
-        onToggleSidebar={toggleSidebar}
-        onChange={handleFilterChange}
-        onRefresh={handleRefresh}
-      />
-
-      <main className="flex-1 p-6 max-w-[1440px] w-full mx-auto flex flex-col gap-6">
-        <FPYAVISummaryCards
-          data={computedSummaryData}
-          fallbackMachineCount={filteredMachinesData.length}
-          fallbackAlertLotsCount={
-            filteredLotsData.filter((l) => Number(l.machine_yield ?? 100) < 80.0)
-              .length
-          }
-          loading={loading}
-        />
-
-        <FPYAVIMachineCards
-          machines={filteredMachinesData}
-          selectedMachineId={filters.machineId}
-          loading={loading}
-          onSelectMachine={(machineId) => handleFilterChange({ machineId })}
-        />
-
-        <FPYAVIYeildChart
-          lots={filteredLotsData}
-          selectedLotNumber={selectedLotNumber}
-          onSelectLot={setSelectedLotNumber}
-        />
-
-        <FPYAVILotTable
-          lots={filteredLotsData}
-          selectedLotNumber={selectedLotNumber}
-          onSelectLot={setSelectedLotNumber}
-        >
-          <FPYAVILotDetail detail={lotDetailData} />
-        </FPYAVILotTable>
-      </main>
-    </div>
-  );
-}

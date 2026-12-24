@@ -1,8 +1,8 @@
 import numpy as np
 import pandas as pd
 
-from app.config.cov_config import COV_DEFLUX, COV_REFLOW
-from app.repository.out_of_spec_list_repository import OutOfSpecListRepository
+from app.config.ctq_monaco.cov_config import COV_DEFLUX, COV_REFLOW
+from app.repository.ctq_monaco.out_of_spec_list_repository import OutOfSpecListRepository
 
 
 class OutOfSpecListService:

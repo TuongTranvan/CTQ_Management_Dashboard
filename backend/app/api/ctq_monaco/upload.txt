@@ -1,6 +1,6 @@
 # app/api/upload.py
 from fastapi import APIRouter
-from app.services.upload_rate_chart_service import UploadRateService
+from app.services.ctq_monaco.upload_rate_chart_service import UploadRateService
 
 router = APIRouter()
 
