@@ -432,3 +432,32 @@ async def stream_avi_updates(request: Request):
             "X-Accel-Buffering": "no",
         },
     )
+
+
+from app.services.data_storage.FPY_AVI_email_service import FPYAVIEmailService
+
+##test gửi mail
+@router.post("/test-alert-email")
+def test_alert_email():
+    """
+    Gửi 1 email mẫu để kiểm tra kết nối SMTP server nội bộ.
+    """
+    sample_lots = [
+        {
+            "lot_number": "TEST-LOT-001",
+            "machine_id": "AVI-S01",
+            "folder_type": "LotRec",
+            "jobspec": "SIPLET_TEST_DEVICE",
+            "machine_yield": 78.50,
+            "total_units": 1000,
+            "total_reject_units": 215,
+            "top_defects": "Bottom Vision: Chipping (120), Top Vision: Scratch (60)",
+        }
+    ]
+    result = FPYAVIEmailService.check_and_send_low_yield_alerts(sample_lots)
+    if not result.get("sent"):
+        raise HTTPException(
+            status_code=500,
+            detail=f"Gửi mail thất bại: {result}",
+        )
+    return result

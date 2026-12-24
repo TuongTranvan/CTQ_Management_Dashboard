@@ -1,8 +1,7 @@
 import json
-import smtplib
-from email.mime.multipart import MIMEMultipart
-from email.mime.text import MIMEText
-
+import urllib.error
+import urllib.request
+from datetime import datetime
 
 class FPYAVIEmailService:
     # =====================================================
@@ -13,20 +12,17 @@ class FPYAVIEmailService:
     TARGET_FOLDER_TYPE = "LotRec"
 
     # =====================================================
-    # CẤU HÌNH SMTP SERVER NỘI BỘ
+    # CẤU HÌNH POWER AUTOMATE WEBHOOK URL
     # =====================================================
-    SMTP_HOST = "https://outlook.cloud.microsoft/mail/"    # <-- ĐIỀN IP / DOMAIN SMTP RELAY SERVER NỘI BỘ
-    SMTP_PORT = 587                 # 25 (SMTP Relay nội bộ) hoặc 587 (TLS)
-    SMTP_USER = "tuong.tranvan@amkor.com"                # Để trống nếu SMTP Relay nội bộ không yêu cầu auth
-    SMTP_PASSWORD = "Toilaainew2026@"            # Để trống nếu SMTP Relay nội bộ không yêu cầu auth
-    USE_TLS = False                 # Đổi thành True nếu dùng cổng 587
+    POWER_AUTOMATE_WEBHOOK_URL = "https://default423f5ac8ab264dfa9ebf59d3def9fb.d0.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/04/workflows/b5cb0280c39243ab85cd6129c2b2567a/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=0bbJ2ryqPKtfppza0Y6DXbfHHh-W6zFmHCyxWyfy6jo"
 
-    SENDER_EMAIL = "tuong.tranvan@amkor.com"
     RECEIVER_EMAILS = [
-        "duc.trinhle@amkor.com",
+        "Duc.Trinhle@amkor.com",
+        "tuong.tranvan@amkor.com",
+        "duong.nguyendang@amkor.com"
     ]
 
-    # =====================================================
+     # =====================================================
     # HÀM ĐÁNH GIÁ & GỬI EMAIL CẢNH BÁO
     # =====================================================
 
@@ -83,15 +79,22 @@ class FPYAVIEmailService:
 
     @classmethod
     def send_alert_email(cls, low_yield_lots: list[dict]) -> dict:
+        if not cls.POWER_AUTOMATE_WEBHOOK_URL or not cls.POWER_AUTOMATE_WEBHOOK_URL.startswith("https://"):
+            return {"sent": False, "error": "Chưa cấu hình POWER_AUTOMATE_WEBHOOK_URL hợp lệ"}
+
         subject = (
             f"[CẢNH BÁO AVI SIPLET] {len(low_yield_lots)} Lot mới (LotRec) có Yield dưới "
             f"{cls.YIELD_ALERT_THRESHOLD:.0f}%"
         )
 
+        # Lấy thời gian hiện tại làm mặc định nếu lot không có trường thời gian riêng
+        current_time_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
         rows_html = ""
         for item in low_yield_lots:
-            total_units = int(item.get("total_units") or 0)
-            reject_units = int(item.get("total_reject_units") or 0)
+            # Ưu tiên lấy trường thời gian trong dict lot (nếu có), không thì dùng giờ hiện tại
+            lot_time = item.get("scan_time") or item.get("created_at") or item.get("time") or current_time_str
+            
             rows_html += f"""
             <tr>
               <td style="padding:8px;border:1px solid #cbd5e1;"><b>{item.get('lot_number', '—')}</b></td>
@@ -100,12 +103,7 @@ class FPYAVIEmailService:
               <td style="padding:8px;border:1px solid #cbd5e1;color:#dc2626;font-weight:bold;">
                 {item['machine_yield']:.2f}%
               </td>
-              <td style="padding:8px;border:1px solid #cbd5e1;">
-                {reject_units:,} / {total_units:,}
-              </td>
-              <td style="padding:8px;border:1px solid #cbd5e1;font-size:12px;">
-                {item.get('top_defects', '—')}
-              </td>
+              <td style="padding:8px;border:1px solid #cbd5e1;">{lot_time}</td>
             </tr>
             """
 
@@ -113,20 +111,16 @@ class FPYAVIEmailService:
         <html>
           <body style="font-family: Arial, sans-serif; font-size: 13px; color: #1e293b;">
             <h3 style="color: #dc2626; margin-bottom: 8px;">
-              Cảnh báo tự động AVI Siplet: Tỷ lệ Yield (LotRec) dưới {cls.YIELD_ALERT_THRESHOLD:.0f}%
+                Warning Yield Rate [&lt; {cls.YIELD_ALERT_THRESHOLD:.0f}%]
             </h3>
-            <p style="margin-top: 0;">
-              Hệ thống giám sát 24/7 vừa phát hiện các Lot mới thuộc dòng <b>Siplet</b> (thư mục <b>LotRec</b>) có tỷ lệ đạt thấp hơn ngưỡng quy định:
-            </p>
             <table style="border-collapse: collapse; width: 100%; max-width: 880px;">
               <thead>
                 <tr style="background-color: #f1f5f9;">
-                  <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Mã Lot</th>
-                  <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Máy Siplet</th>
+                  <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Lot</th>
+                  <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Machine</th>
                   <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Device</th>
                   <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Yield</th>
-                  <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">NG / Tổng</th>
-                  <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Top 3 lỗi nổi bật</th>
+                  <th style="padding:8px;border:1px solid #cbd5e1;text-align:left;">Time</th>
                 </tr>
               </thead>
               <tbody>{rows_html}</tbody>
@@ -135,22 +129,30 @@ class FPYAVIEmailService:
         </html>
         """
 
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"] = cls.SENDER_EMAIL
-        msg["To"] = ", ".join(cls.RECEIVER_EMAILS)
-        msg.attach(MIMEText(html_body, "html", "utf-8"))
+        payload = json.dumps({
+            "type": "message",
+            "attachments": [],
+            "to": "; ".join(cls.RECEIVER_EMAILS),
+            "subject": subject,
+            "html_body": html_body,
+        }).encode("utf-8")
+
+        req = urllib.request.Request(
+            cls.POWER_AUTOMATE_WEBHOOK_URL,
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
 
         try:
-            with smtplib.SMTP(cls.SMTP_HOST, cls.SMTP_PORT, timeout=10) as server:
-                if cls.USE_TLS:
-                    server.starttls()
-                if cls.SMTP_USER and cls.SMTP_PASSWORD:
-                    server.login(cls.SMTP_USER, cls.SMTP_PASSWORD)
-                server.sendmail(cls.SENDER_EMAIL, cls.RECEIVER_EMAILS, msg.as_string())
-
-            print(f"[FPYAVIEmailService] Đã gửi mail cảnh báo Siplet (LotRec) cho {len(low_yield_lots)} Lot.")
-            return {"sent": True, "count": len(low_yield_lots), "receivers": cls.RECEIVER_EMAILS}
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                status_code = resp.getcode()
+            print(f"[FPYAVIEmailService] Đã gửi mail qua Power Automate (HTTP {status_code}).")
+            return {"sent": True, "status_code": status_code, "count": len(low_yield_lots)}
+        except urllib.error.HTTPError as http_err:
+            err_body = http_err.read().decode("utf-8", errors="ignore")
+            print(f"[FPYAVIEmailService] HTTP Error {http_err.code}: {err_body}")
+            return {"sent": False, "error": f"HTTP {http_err.code}: {err_body}"}
         except Exception as exc:
-            print(f"[FPYAVIEmailService] Lỗi gửi email cảnh báo: {exc}")
+            print(f"[FPYAVIEmailService] Lỗi gọi Power Automate Webhook: {exc}")
             return {"sent": False, "error": str(exc)}
