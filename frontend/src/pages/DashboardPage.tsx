@@ -12,11 +12,47 @@ interface LayoutContext {
   toggleSidebar: () => void;
 }
 
+// Lấy tháng hiện tại theo giờ local
+function getCurrentMonth(): string {
+  const now = new Date();
+
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+
+  return `${year}-${month}`;
+}
+
+// Lấy tuần ISO hiện tại (thứ Hai đến Chủ nhật)
+function getCurrentWeek(): string {
+  const now = new Date();
+
+  // Dùng UTC để tính chính xác ISO week
+  const date = new Date(
+    Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  );
+
+  // ISO week: thứ Hai là ngày đầu tuần
+  const day = date.getUTCDay() || 7;
+
+  // Chuyển về thứ Năm để xác định ISO week-year
+  date.setUTCDate(date.getUTCDate() + 4 - day);
+
+  const year = date.getUTCFullYear();
+
+  const yearStart = new Date(Date.UTC(year, 0, 1));
+
+  const week = Math.ceil(
+    ((date.getTime() - yearStart.getTime()) / 86400000 + 1) / 7
+  );
+
+  return `${year}-W${String(week).padStart(2, "0")}`;
+}
+
 export default function DashboardPage() {
   const { isSidebarOpen, toggleSidebar } = useOutletContext<LayoutContext>();
 
   const [periodType, setPeriodType] = useState<"month" | "week">("month");
-  const [periodValue, setPeriodValue] = useState("2026-11");
+  const [periodValue, setPeriodValue] = useState(getCurrentMonth);
 
   const [loading, setLoading] = useState(true);
 
@@ -93,9 +129,9 @@ export default function DashboardPage() {
               setPeriodType(type);
 
               if (type === "month") {
-                setPeriodValue("2026-11");
+                setPeriodValue(getCurrentMonth());
               } else {
-                setPeriodValue("2026-W45");
+                setPeriodValue(getCurrentWeek());
               }
             }}
             className="min-w-[110px] px-4 pr-8 py-2 rounded-xl border bg-white"

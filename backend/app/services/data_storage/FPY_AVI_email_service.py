@@ -1,9 +1,42 @@
 import json
+import os
 import urllib.error
 import urllib.request
 from datetime import datetime
+from pathlib import Path
+
+
+def _is_email_alert_enabled() -> bool:
+    """
+    Đọc biến ENABLE_AVI_EMAIL_ALERT từ biến môi trường hoặc tệp .env (không cần cài python-dotenv).
+    Mặc định trả về False (tắt trên máy Local), chỉ bật khi có ENABLE_AVI_EMAIL_ALERT=true trên Server.
+    """
+    env_val = os.getenv("ENABLE_AVI_EMAIL_ALERT")
+    if env_val is not None:
+        return env_val.strip().lower() == "true"
+
+    # Tìm tệp .env ở thư mục hiện tại (backend/) hoặc thư mục cha
+    for env_path in (Path(".env"), Path(__file__).resolve().parents[3] / ".env"):
+        if env_path.is_file():
+            try:
+                for line in env_path.read_text(encoding="utf-8").splitlines():
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    key, val = line.split("=", 1)
+                    if key.strip() == "ENABLE_AVI_EMAIL_ALERT":
+                        return val.strip().strip('"').strip("'").lower() == "true"
+            except Exception:
+                pass
+    return False
+
 
 class FPYAVIEmailService:
+    # =====================================================
+    # CỜ BẬT / TẮT GỬI MAIL TỪ FILE .ENV
+    # =====================================================
+    ENABLE_EMAIL_ALERT = _is_email_alert_enabled()
+
     # =====================================================
     # ĐIỀU KIỆN LỌC CẢNH BÁO (CHỈ SIPLET & FOLDER LOTREC)
     # =====================================================
@@ -19,15 +52,19 @@ class FPYAVIEmailService:
     RECEIVER_EMAILS = [
         "Duc.Trinhle@amkor.com",
         "tuong.tranvan@amkor.com",
-        "duong.nguyendang@amkor.com"
+        "duong.nguyendang@amkor.com",
     ]
 
-     # =====================================================
+    # =====================================================
     # HÀM ĐÁNH GIÁ & GỬI EMAIL CẢNH BÁO
     # =====================================================
 
     @classmethod
     def check_and_send_low_yield_alerts(cls, synced_lots: list[dict]) -> dict:
+        if not cls.ENABLE_EMAIL_ALERT:
+            print("[FPYAVIEmailService] Bỏ qua gửi mail (ENABLE_AVI_EMAIL_ALERT=false).")
+            return {"sent": False, "reason": "disabled_in_env"}
+
         if not synced_lots:
             return {"sent": False, "reason": "no_synced_lots"}
 
@@ -79,6 +116,9 @@ class FPYAVIEmailService:
 
     @classmethod
     def send_alert_email(cls, low_yield_lots: list[dict]) -> dict:
+        if not cls.ENABLE_EMAIL_ALERT:
+            return {"sent": False, "reason": "disabled_in_env"}
+
         if not cls.POWER_AUTOMATE_WEBHOOK_URL or not cls.POWER_AUTOMATE_WEBHOOK_URL.startswith("https://"):
             return {"sent": False, "error": "Chưa cấu hình POWER_AUTOMATE_WEBHOOK_URL hợp lệ"}
 
@@ -93,8 +133,15 @@ class FPYAVIEmailService:
         rows_html = ""
         for item in low_yield_lots:
             # Ưu tiên lấy trường thời gian trong dict lot (nếu có), không thì dùng giờ hiện tại
-            lot_time = item.get("scan_time") or item.get("created_at") or item.get("time") or current_time_str
-            
+            lot_time = (
+                item.get("end_datetime")
+                or item.get("start_datetime")
+                or item.get("scan_time")
+                or item.get("created_at")
+                or item.get("time")
+                or current_time_str
+            )
+
             rows_html += f"""
             <tr>
               <td style="padding:8px;border:1px solid #cbd5e1;"><b>{item.get('lot_number', '—')}</b></td>

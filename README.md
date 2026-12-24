@@ -48,6 +48,10 @@ git push
 AVI-FPY đang dùng "https://powerplatform.com" để send mail tự động
 
 
+git fetch origin
+git merge origin/server-update
+
+
 upload rate sucess:
 {
     "process": "reflow",
