@@ -51,6 +51,8 @@ class FPYAVIEmailService:
 
     RECEIVER_EMAILS = [
         "Duc.Trinhle@amkor.com",
+    ]
+    CC_EMAILS = [
         "tuong.tranvan@amkor.com",
         "duong.nguyendang@amkor.com",
     ]
@@ -180,9 +182,11 @@ class FPYAVIEmailService:
             "type": "message",
             "attachments": [],
             "to": "; ".join(cls.RECEIVER_EMAILS),
+            "cc": "; ".join(cls.CC_EMAILS),
             "subject": subject,
             "html_body": html_body,
         }).encode("utf-8")
+
 
         req = urllib.request.Request(
             cls.POWER_AUTOMATE_WEBHOOK_URL,
