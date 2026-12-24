@@ -36,13 +36,6 @@ uvicorn main:app --reload --reload-dir app --reload-include main.py
 
 
 
-lenh chayj server
-backend: uvicorn main:app --host 0.0.0.0 --port 8000 
-        uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-
-frontend: npm run dev -- --host
-node: $env:Path = "C:\Users\702305\Downloads\ToolPE1\node-v22.18.0-win-x64;" + $env:Path
-(cd frontend: chir chay lai khi tat han visual code)
 
 upload rate sucess:
 {
