@@ -10,6 +10,10 @@ from app.database.register_tables import init_duckdb_views
 from app.api.upload import router as upload_router
 from app.api.out_spec import router as out_spec_router
 from app.api.cpk import router as cpk_router
+from app.api.data_storage.FPY_AVI_api import (
+    router as fpy_avi_router
+)
+from app.services.data_storage.FPY_AVI_watcher import FPYAVIWatcher
 
 PARQUET_FILES = [
     "data/reflow_ctq.parquet",
@@ -52,17 +56,19 @@ async def auto_refresh_duckdb_loop():
 async def lifespan(app: FastAPI):
     print("Registering DuckDB Macros & Views...")
     init_duckdb_views()
-    print("DuckDB Views Ready!")
 
-    # Chạy ngầm tác vụ theo dõi và tự động cập nhật dữ liệu mới
-    refresh_task = asyncio.create_task(auto_refresh_duckdb_loop())
+    print("Starting FPY AVI 24/7 Watcher...")
+    FPYAVIWatcher.start()
 
-    try:
-        yield
-    finally:
-        refresh_task.cancel()
-        print("Closing DuckDB connection & Shutting down API...")
-        conn.close()
+    print("DuckDB & AVI Watcher Ready!")
+
+    yield
+
+    print("Stopping FPY AVI Watcher...")
+    await FPYAVIWatcher.stop()
+
+    print("Closing DuckDB connection & Shutting down API...")
+    conn.close()
 
 
 app = FastAPI(
@@ -106,4 +112,14 @@ app.include_router(
     cpk_router,
     prefix="/api/cpk",
     tags=["Cpk"]
+)
+
+
+#==============================
+#========data storage#=========
+#==============================
+app.include_router(
+    fpy_avi_router,
+    prefix="/api/data-storage",
+    tags=["Data Storage"]
 )

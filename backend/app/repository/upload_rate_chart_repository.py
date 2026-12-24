@@ -131,7 +131,7 @@ class UploadRateChartRepository:
         query = f"""
         SELECT
             COUNT(DISTINCT Panel_SN) AS total,
-            COUNT(DISTINCT CASE WHEN Source_Folder = '/CSV/BACKUP' THEN Panel_SN END) AS uploaded
+            COUNT(DISTINCT CASE WHEN Source_Folder IN ('/CSV/BACKUP', '/CSV') THEN Panel_SN END) AS uploaded
         FROM {table_name}
         {where_clause}
         """
@@ -158,7 +158,7 @@ class UploadRateChartRepository:
             station,
             machine_name,
             COUNT(DISTINCT Panel_SN) AS total,
-            COUNT(DISTINCT CASE WHEN Source_Folder = '/CSV/BACKUP' THEN Panel_SN END) AS uploaded
+            COUNT(DISTINCT CASE WHEN Source_Folder IN ('/CSV/BACKUP', '/CSV') THEN Panel_SN END) AS uploaded
         FROM prepared_data
         GROUP BY
             period,
