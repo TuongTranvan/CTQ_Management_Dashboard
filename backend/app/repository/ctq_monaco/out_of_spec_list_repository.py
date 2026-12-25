@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta
 from functools import lru_cache
 
 from app.config.ctq_monaco.cov_config import COV_DEFLUX, COV_REFLOW
 from app.database.connection import conn
+from app.services.ctq_monaco.upload_rate_chart_service import UploadRateService
 
 
 class OutOfSpecListRepository:
@@ -50,53 +50,14 @@ class OutOfSpecListRepository:
     def _build_time_bounds(
         period_type: str, period_value: str
     ) -> tuple[str, str]:
-        """Chuyển đổi Month/Week sang khoảng [start_dt, end_dt)."""
-        p_val = period_value.strip().upper()
-        p_type = period_type.lower()
-
-        if p_type == "month":
-            year, month = map(int, p_val.split("-"))
-            start_dt = datetime(year, month, 1)
-            if month == 12:
-                end_dt = datetime(year + 1, 1, 1)
-            else:
-                end_dt = datetime(year, month + 1, 1)
-            return (
-                start_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                end_dt.strftime("%Y-%m-%d %H:%M:%S"),
-            )
-
-        if p_type == "week":
-            if "-W" in p_val:
-                year_str, week_str = p_val.split("-W")
-                year, week = int(year_str), int(week_str)
-            else:
-                year = datetime.now().year
-                week = int(p_val.replace("W", ""))
-
-            start_dt = datetime.fromisocalendar(year, week, 1)
-            end_dt = start_dt + timedelta(days=7)
-            return (
-                start_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                end_dt.strftime("%Y-%m-%d %H:%M:%S"),
-            )
-
-        if p_type == "half_year":
-            year_str, half_str = p_val.split("-H")
-            year = int(year_str)
-            if half_str == "1":
-                start_dt, end_dt = datetime(year, 1, 1), datetime(year, 7, 1)
-            elif half_str == "2":
-                start_dt, end_dt = datetime(year, 7, 1), datetime(year + 1, 1, 1)
-            else:
-                raise ValueError("Invalid half_year. Expected YYYY-H1 or YYYY-H2")
-            return (
-                start_dt.strftime("%Y-%m-%d %H:%M:%S"),
-                end_dt.strftime("%Y-%m-%d %H:%M:%S"),
-            )
-
-
-        raise ValueError(f"Unsupported period_type: {period_type}")
+        """Chuyển đổi Month/Week/Half-Year sang khoảng [start_dt, end_dt) đồng bộ với biểu đồ."""
+        start_d, end_d_exclusive, _ = UploadRateService.resolve_period_window(
+            period_type, period_value
+        )
+        return (
+            f"{start_d.isoformat()} 00:00:00",
+            f"{end_d_exclusive.isoformat()} 00:00:00",
+        )
 
     @staticmethod
     def get_filtered_data(

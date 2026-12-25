@@ -8,6 +8,7 @@ from app.config.ctq_monaco.reflow_deflux_line_machine_config import (
     REFLOW_LINES,
 )
 from app.repository.ctq_monaco.out_spec_rate_repository import OutSpecRateRepository
+from app.services.ctq_monaco.upload_rate_chart_service import UploadRateService
 
 
 class OutSpecRateService:
@@ -32,7 +33,6 @@ class OutSpecRateService:
     @staticmethod
     def get_result_columns(fail_table: str) -> list[str]:
         return ["dummy_result"]
-
 
     @staticmethod
     def get_table(process: str) -> str:
@@ -85,35 +85,14 @@ class OutSpecRateService:
     ) -> str:
         conditions = ["eff_time IS NOT NULL"]
         norm_scope = OutSpecRateService.normalize_scope(process, scope)
-        p_val = period_value.strip()
 
-        if period_type.lower() == "month":
-            conditions.append(f"strftime(eff_time, '%Y-%m') = '{p_val}'")
-
-        elif period_type.lower() == "half_year":
-            year_str, half_str = p_val.upper().split("-H")
-            year = int(year_str)
-            if half_str == "1":
-                conditions.append(
-                    f"eff_time >= TIMESTAMP '{year}-01-01 00:00:00' AND eff_time < TIMESTAMP '{year}-07-01 00:00:00'"
-                )
-            else:
-                conditions.append(
-                    f"eff_time >= TIMESTAMP '{year}-07-01 00:00:00' AND eff_time < TIMESTAMP '{year + 1}-01-01 00:00:00'"
-                )
-
-
-        elif period_type.lower() == "week":
-            if "-W" in p_val.upper():
-                conditions.append(
-                    f"strftime(eff_time, '%G-W%V') = '{p_val.upper()}'"
-                )
-            else:
-                curr_year = datetime.now().year
-                week_num = p_val.upper().replace("W", "").zfill(2)
-                conditions.append(
-                    f"strftime(eff_time, '%G-W%V') = '{curr_year}-W{week_num}'"
-                )
+        start_d, end_d_exclusive, _ = UploadRateService.resolve_period_window(
+            period_type, period_value
+        )
+        conditions.append(
+            f"eff_time >= TIMESTAMP '{start_d.isoformat()} 00:00:00' "
+            f"AND eff_time < TIMESTAMP '{end_d_exclusive.isoformat()} 00:00:00'"
+        )
 
         if norm_scope != "All":
             conditions.append(f"LOWER(line) = LOWER('{norm_scope}')")
@@ -124,37 +103,13 @@ class OutSpecRateService:
     def generate_expected_periods(
         period_type: str, period_value: str
     ) -> list[str]:
-        p_val = period_value.strip()
-
-        if period_type.lower() == "month":
-            year, month = map(int, p_val.split("-"))
-            _, num_days = calendar.monthrange(year, month)
-            weeks = []
-
-            for day in range(1, num_days + 1):
-                d = date(year, month, day)
-                week_label = f"W{d.isocalendar()[1]:02d}"
-                if week_label not in weeks:
-                    weeks.append(week_label)
-
-            return weeks
-
-        elif period_type.lower() == "week":
-            year_str, week_str = p_val.upper().split("-W")
-            monday = date.fromisocalendar(int(year_str), int(week_str), 1)
-            return [
-                (monday + timedelta(days=i)).strftime("%Y-%m-%d")
-                for i in range(7)
-            ]
-
-        elif period_type.lower() == "half_year":
-            year_str, half_str = p_val.upper().split("-H")
-            year = int(year_str)
-            start_month = 1 if half_str == "1" else 7
-            return [f"{year}-{m:02d}" for m in range(start_month, start_month + 6)]
-
-
-        return []
+        try:
+            _, _, periods = UploadRateService.resolve_period_window(
+                period_type, period_value
+            )
+            return periods
+        except Exception:
+            return []
 
     @staticmethod
     def get_chart(
@@ -170,19 +125,12 @@ class OutSpecRateService:
             process, period_type, period_value, norm_scope
         )
 
-        # x_field = (
-        #     "'W' || strftime(eff_time, '%V')"
-        #     if period_type.lower() == "month"
-        #     else "strftime(eff_time, '%Y-%m-%d')"
-        # )
-
         if period_type.lower() == "half_year":
             x_field = "strftime(eff_time, '%Y-%m')"
         elif period_type.lower() == "month":
             x_field = "'W' || strftime(eff_time, '%V')"
         else:
             x_field = "strftime(eff_time, '%Y-%m-%d')"
-
 
         total_strip = OutSpecRateRepository.get_total_strip(
             normal_table, where_clause

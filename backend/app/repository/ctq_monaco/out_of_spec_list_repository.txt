@@ -81,6 +81,21 @@ class OutOfSpecListRepository:
                 end_dt.strftime("%Y-%m-%d %H:%M:%S"),
             )
 
+        if p_type == "half_year":
+            year_str, half_str = p_val.split("-H")
+            year = int(year_str)
+            if half_str == "1":
+                start_dt, end_dt = datetime(year, 1, 1), datetime(year, 7, 1)
+            elif half_str == "2":
+                start_dt, end_dt = datetime(year, 7, 1), datetime(year + 1, 1, 1)
+            else:
+                raise ValueError("Invalid half_year. Expected YYYY-H1 or YYYY-H2")
+            return (
+                start_dt.strftime("%Y-%m-%d %H:%M:%S"),
+                end_dt.strftime("%Y-%m-%d %H:%M:%S"),
+            )
+
+
         raise ValueError(f"Unsupported period_type: {period_type}")
 
     @staticmethod
