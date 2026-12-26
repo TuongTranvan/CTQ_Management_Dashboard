@@ -130,13 +130,13 @@ export const FPYAVIFilters: React.FC<FPYAVIFiltersProps> = ({
       {/* Hàng 2: Bộ lọc chi tiết (Thời gian + Nguồn thư mục + Máy + Device) */}
       <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100">
         {/* 1. Loại thời gian */}
-        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5">
+        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded pl-2.5 pr-1 py-1.5">
           <i className="far fa-clock text-slate-500 text-xs" aria-hidden="true" />
           <select
             value={filters.period}
             onChange={(e) => onChange({ period: e.target.value as PeriodType })}
             aria-label="Loại thời gian"
-            className="bg-transparent border-0 p-0 pr-4 text-xs font-semibold text-slate-800 focus:ring-0"
+            className="bg-transparent border-0 p-0 pr-7 text-xs font-semibold text-slate-800 focus:ring-0"
           >
             <option value="daily">Theo Ngày</option>
             <option value="custom">Khoảng Ngày</option>
@@ -207,7 +207,7 @@ export const FPYAVIFilters: React.FC<FPYAVIFiltersProps> = ({
         )}
 
         {/* 3. Lọc theo nguồn dữ liệu (LotRec / LotRec-1stScan) */}
-        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5">
+        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded pl-2.5 pr-1 py-1.5">
           <i className="fas fa-folder-open text-slate-500 text-xs" aria-hidden="true" />
           <select
             value={filters.folderType}
@@ -215,7 +215,7 @@ export const FPYAVIFilters: React.FC<FPYAVIFiltersProps> = ({
               onChange({ folderType: e.target.value as "all" | FolderType })
             }
             aria-label="Nguồn thư mục"
-            className="bg-transparent border-0 p-0 pr-4 text-xs font-semibold text-slate-800 focus:ring-0"
+            className="bg-transparent border-0 p-0 pr-7 text-xs font-semibold text-slate-800 focus:ring-0"
           >
             <option value="all">Tất cả nguồn (LotRec &amp; 1stScan)</option>
             <option value="LotRec">LotRec (Final / Rescan)</option>
@@ -224,13 +224,13 @@ export const FPYAVIFilters: React.FC<FPYAVIFiltersProps> = ({
         </label>
 
         {/* 4. Chọn Máy AVI theo nhóm đã chọn */}
-        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5">
+        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded pl-2.5 pr-1 py-1.5">
           <i className="fas fa-microchip text-slate-500 text-xs" aria-hidden="true" />
           <select
             value={filters.machineId}
             onChange={(e) => onChange({ machineId: e.target.value })}
             aria-label="Chọn máy AVI"
-            className="bg-transparent border-0 p-0 pr-4 text-xs font-semibold text-slate-800 focus:ring-0"
+            className="bg-transparent border-0 p-0 pr-7 text-xs font-semibold text-slate-800 focus:ring-0"
           >
             <option value="all">
               {filters.productLine === "siplet"
@@ -248,13 +248,13 @@ export const FPYAVIFilters: React.FC<FPYAVIFiltersProps> = ({
         </label>
 
         {/* 5. Chọn Device / Sản phẩm con (JobSpec / Handler Pkg) bên trong Siplet hoặc Monaco */}
-        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded px-2.5 py-1.5">
+        <label className="flex items-center gap-1.5 bg-slate-50 border border-slate-300 rounded pl-2.5 pr-1 py-1.5">
           <i className="fas fa-tag text-slate-500 text-xs" aria-hidden="true" />
           <select
             value={filters.device}
             onChange={(e) => onChange({ device: e.target.value })}
             aria-label="Chọn Device / Sản phẩm"
-            className="bg-transparent border-0 p-0 pr-4 text-xs font-semibold text-slate-800 focus:ring-0 max-w-[260px]"
+            className="bg-transparent border-0 p-0 pr-7 text-xs font-semibold text-slate-800 focus:ring-0 max-w-[260px]"
           >
             <option value="all">Tất cả Device ({devices.length})</option>
             {devices.map((dev) => (

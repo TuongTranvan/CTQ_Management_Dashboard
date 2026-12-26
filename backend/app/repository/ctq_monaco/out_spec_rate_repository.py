@@ -19,22 +19,26 @@ class OutSpecRateRepository:
 
     @staticmethod
     def get_fail_rows(fail_table: str, where_clause: str, x_field: str):
-        """Dữ liệu fail chi tiết. Để service tự xác định strip fail dựa trên các cột *_result."""
+        """Chỉ lấy 5 cột đã lọc sẵn has_fail = TRUE, không kéo hàng trăm cột về RAM."""
         query = f"""
-            SELECT Panel_SN, machine_name, line, station, {x_field} AS period, *
+            SELECT DISTINCT
+                Panel_SN,
+                machine_name,
+                line,
+                station,
+                {x_field} AS period,
+                'FAIL' AS dummy_result
             FROM {fail_table}
             {where_clause}
+              AND has_fail = TRUE
         """
         with conn.cursor() as cursor:
             return cursor.execute(query).df()
 
     @staticmethod
     def get_result_columns(fail_table: str) -> list[str]:
-        """Lấy tất cả cột *_result ngoại trừ Result."""
-        with conn.cursor() as cursor:
-            rel = cursor.execute(f"SELECT * FROM {fail_table} LIMIT 1")
-            cols = [col[0] for col in rel.description]
-            return [col for col in cols if col.lower() != "result" and col.lower().endswith("_result")]
+        """Trả về cột dummy_result đã được lọc sẵn has_fail = TRUE trong DuckDB."""
+        return ["dummy_result"]
 
     @staticmethod
     def get_period_line_total_strip(table_name: str, where_clause: str, x_field: str):
@@ -59,3 +63,4 @@ class OutSpecRateRepository:
         """
         with conn.cursor() as cursor:
             return cursor.execute(query).fetchall()
+

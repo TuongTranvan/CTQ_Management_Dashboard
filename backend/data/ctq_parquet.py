@@ -539,7 +539,19 @@ def build_panel_history():
                 folder_files = get_folder_files(folder)
 
                 for filename in folder_files:
-                    folder_map[filename] = folder
+
+                    # Uu tien BACKUP neu trung voi CSV
+                    if filename not in folder_map:
+                        folder_map[filename] = folder
+
+                    elif (
+                        folder == "/CSV"
+                        and folder_map[filename] == "/CSV/BACKUP"
+                    ):
+                        pass
+
+                    else:
+                        folder_map[filename] = folder
 
                     info = parse_filename(filename)
                     if not info:

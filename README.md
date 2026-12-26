@@ -35,6 +35,21 @@ lệch back: uvicorn main:app --reload
 uvicorn main:app --reload --reload-dir app --reload-include main.py
 
 
+# 1. Xóa thư mục backend/data/ khỏi bộ nhớ theo dõi (index) của Git, KHÔNG xóa file thật trên ổ cứng
+git rm -r --cached backend/data/
+
+# 2. Lưu lại thay đổi này kèm file .gitignore mới
+git add .gitignore
+git commit -m "Stop tracking backend/data directory"
+
+# 3. Đẩy lên server/GitHub
+git push
+
+AVI-FPY đang dùng "https://powerplatform.com" để send mail tự động
+
+
+git fetch origin
+git merge origin/server-update
 
 
 upload rate sucess:
