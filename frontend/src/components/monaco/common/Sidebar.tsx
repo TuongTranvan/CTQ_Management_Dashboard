@@ -21,6 +21,12 @@ export default function Sidebar({ isOpen }: SidebarProps) {
       label: "First Pass Yields",
       icon: "fa-solid fa-chart-line",
     },
+        {
+      to: "/spi",
+      label: "SPI Dashboard",
+      icon: "fa-solid fa-microchip",
+    },
+
   ];
 
   return (
